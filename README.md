@@ -2,6 +2,8 @@
 
 Full-screen Apple CarPlay on the centre screen of your Volvo, and your phone's map in the driver display.
 
+![The phone's guidance in the driver display of a Volvo V90](docs/img/guidance-1.jpg)
+
 Ridgelauncher, or Ridge for short, is an open-source app for Volvo cars with Sensus Connect. It lets CarPlay use the full height of the centre screen and puts the phone's own navigation view where the car's map sits in the driver display. It is developed by Halsen Utvikling and released under the GNU General Public License, version 3 or later.
 
 Ridge is an independent project. It is not made or endorsed by Volvo or Apple.
@@ -11,6 +13,8 @@ Ridge is an independent project. It is not made or endorsed by Volvo or Apple.
 - **CarPlay in full height.** The picture runs from the car's top bar down to the climate row, and you tap and swipe in it as usual, with one finger.
 - **Your phone's map in the driver display.** The map and turn-by-turn guidance from your phone, right behind the wheel.
 - **The car stays the car.** The reversing camera still takes the screen when it needs it, and CarPlay returns by itself afterwards.
+
+![Both screens at once: the phone's map behind the wheel and CarPlay in full height on the centre screen](docs/img/both-screens-2.jpg)
 
 ## Status
 

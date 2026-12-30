@@ -1,6 +1,6 @@
 # Timeline
 
-Ridge went from a first idea to both screens working in eight days at the end of December 2026. This is how it went, including the parts that failed. Photographs from the car will be added.
+Ridge went from a first idea to both screens working in eight days at the end of December 2026. This is how it went, including the parts that failed. The photographs are from the car. Street names, place names and road numbers have been removed from them.
 
 ## 23 and 24 December: getting to know the car
 
@@ -42,3 +42,27 @@ Ridge went from a first idea to both screens working in eight days at the end of
 
 - Two reviewers who did not write the code read it and find nineteen faults. One of them would have kept the first step from ever working. They are fixed, and the tests are changed so that such a fault cannot hide again.
 - At 02:20 at night the phone's own map view appears in the driver display, between the two instruments. On the second drive it stays there for 77 minutes.
+
+![The measuring card in the driver display](img/card-in-the-driver-display.jpg)
+
+*02:20. The first thing Ridge shows in the driver display is a measuring card of its own. It told us which part of the picture the display shows.*
+
+![The phone's map in the driver display](img/map-in-the-driver-display.jpg)
+
+*The same minute: the phone's own map view, where the car's map normally sits.*
+
+![Both screens, with a route offered on the centre screen](img/both-screens-1.jpg)
+
+*02:21. Both screens at once, with CarPlay in full height on the centre screen.*
+
+![Both screens showing the map](img/both-screens-2.jpg)
+
+*02:23. The same map on both screens, each in the view the phone draws for it.*
+
+![Guidance in the driver display while driving](img/guidance-1.jpg)
+
+*02:29. On the road, with the phone's guidance behind the wheel.*
+
+![The next turn in the driver display](img/guidance-2.jpg)
+
+*02:30. The next turn, shown the way the phone draws it for an instrument cluster.*
