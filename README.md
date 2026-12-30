@@ -77,6 +77,13 @@ Ridge writes nothing to the software stored in your car. It changes values in th
 
 Ridge went from a first idea to both screens working in eight days, with a head unit that restarted itself on day three and a good many visits to the car in between. [The timeline](docs/timeline.md) tells it as it happened, and [How the work is done](docs/method.md) describes the habits behind it.
 
+<p align="center">
+  <img src="docs/img/wrong-colours.jpg" alt="Day five: the first tall picture, shown by the car in green and magenta" width="49%">
+  <img src="docs/img/full-screen-holds.jpg" alt="Day seven: CarPlay in full height, with a finger on the screen" width="49%">
+</p>
+
+*Left: day five, the first tall picture, in the wrong colours. Right: day seven, CarPlay in full height and a touch that reaches the phone.*
+
 ## What is in this repository
 
 | Folder | What it holds |

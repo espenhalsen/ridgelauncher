@@ -1,6 +1,6 @@
 # Timeline
 
-Ridge went from a first idea to both screens working in eight days at the end of December 2026. This is how it went, including the parts that failed. The photographs are from the car. Street names, place names and road numbers have been removed from them.
+Ridge went from a first idea to both screens working in eight days at the end of December 2026. This is how it went, including the parts that failed. The photographs are from the car. Names have been removed from them: of streets and places, of the phone, and of a playlist.
 
 ## 23 and 24 December: getting to know the car
 
@@ -12,6 +12,10 @@ Ridge went from a first idea to both screens working in eight days at the end of
 - Version 0.1 is installed and started. A third of a second after its tile is opened, the head unit restarts itself. The app had used the car's graphics before we understood them.
 - From here on the app runs without a screen until we know how the car wants an app to draw.
 
+![Ridge among the car's own apps](img/first-install.jpg)
+
+*14:25. Ridge among the car's apps for the first time. A moment later its tile was opened, and the head unit restarted.*
+
 ## 26 December: reading
 
 - The second run works for six minutes without a screen and brings back what was new to us.
@@ -21,21 +25,49 @@ Ridge went from a first idea to both screens working in eight days at the end of
 
 - Version 0.3 runs during a phone session.
 - Version 0.4 shows its own picture through the car's own Qt, and version 0.4.1 is given the large view by the car at a touch.
+
+![The app's own picture in the large view](img/own-picture.jpg)
+
+*17:13. The app's own picture, in the large view the car gives it. It is reading from the car and counting what it has copied.*
 - In the evening comes the first change in memory, first proven on our own program and then on two numbers in the car's phone program.
 - Late at night the phone is told that the screen is taller. It draws the taller picture. The car shows the top 480 lines of it, in the wrong colours.
+
+![The phone's picture in green and magenta](img/wrong-colours.jpg)
+
+*22:49. The phone has drawn a taller picture. The car shows the top of it in its usual window, in green and magenta.*
 
 ## 28 December: colours, and a measuring visit
 
 - Three numbers put the colours right.
 - The display driver does not answer the way our reading at the desk said it would, so nothing is written to it.
+
+![The driver display with the car's own map](img/the-cars-own-map.jpg)
+
+*12:02. What the driver display shows by itself: the car's own map. This is the window Ridge would fill two days later.*
 - A measuring visit in the evening shows the phone's picture at full height and in the right colours, but behind the car's own picture.
 
 ## 29 December: full screen
 
 - At half past one at night the car's own phone window is opened to full height for 73 seconds. A tap in its upper part reaches a tile of the car's that lies underneath. The car's own window can show the picture but cannot be used that way, so Ridge needs a view of its own.
+
+![The car's own phone window opened to full height](img/window-opened.jpg)
+
+*01:31. The car's own phone window, opened to full height for the first time.*
+
+![The phone's picture green again in the usual window](img/green-again.jpg)
+
+*01:33. The car has laid its screen out anew and taken its window back. The picture is green again.*
 - At noon Ridge draws the phone's picture in its own view, at 748 by 856 and in the right colours. It holds for three or four seconds at a time.
+
+![The phone's picture in Ridge's own view](img/ridges-own-view.jpg)
+
+*12:13. The phone's picture in Ridge's own view, in the right colours.*
 - In the afternoon the picture comes up for half a second before the app steps back, because one set of numbers in the car was not what it expected.
 - At 16:48 it holds: 27 minutes of driving with CarPlay in full height, and 157 touches that reach the phone.
+
+![CarPlay in full height with a finger on the screen](img/full-screen-holds.jpg)
+
+*16:51. CarPlay in full height, and a touch that reaches the phone.*
 - In the evening full screen works at every drive, and the picture comes back by itself after the reversing camera.
 
 ## 30 December: the driver display
