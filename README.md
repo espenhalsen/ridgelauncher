@@ -29,6 +29,8 @@ Coming next:
 
 The car already speaks CarPlay, and Ridge builds on that. It asks the phone for a larger picture and for a second one made for the driver display. It takes the pictures the car receives, decodes them with the car's own decoder and draws them itself.
 
+Read more in [How Ridge works](docs/how-it-works.md).
+
 ## Built to be safe in a car
 
 Ridge changes nothing in the software stored in your car. Everything it does lives in the memory of programs that are already running, so a restart of the head unit brings the car back to how it was.
@@ -39,6 +41,10 @@ Ridge changes nothing in the software stored in your car. Everything it does liv
 
 [docs/safety.md](docs/safety.md) tells you exactly what Ridge changes, how it is tested and what is still ahead. As with any modification of a car, you use it at your own risk.
 
+## How it was made
+
+Ridge went from a first idea to both screens working in eight days, with a head unit that restarted itself on day three and a good many visits to the car in between. [The timeline](docs/timeline.md) tells it as it happened, and [How the work is done](docs/method.md) describes the habits behind it.
+
 ## What is in this repository
 
 | Folder | What it holds |
@@ -46,7 +52,7 @@ Ridge changes nothing in the software stored in your car. Everything it does liv
 | `app/` | Ridgelauncher itself, with its build setup and its tests |
 | `tools/` | Our own tools: a packer and inspector for USB app packages, a scanner for what the app brings back from the car, a reader for machine code, and a reader for the head unit's identity |
 | `design/` | The design system, the prototype of the app's screens, and the mark |
-| `docs/` | How Ridge is kept safe. Pages on how it works and how it was made will follow |
+| `docs/` | How Ridge works, how it is kept safe, how the work is done, and how it went |
 
 The build setup is our own, and no file from the car's maker is in this repository.
 
