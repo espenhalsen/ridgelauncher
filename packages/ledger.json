@@ -1,0 +1,133 @@
+{
+  "parts": {
+    "31667039": [
+      {
+        "note": "Volvo's own Gracenote update, release 2017-05-05, as labelled on Volvo's support page (31667039AA). Not built by us; listed so that this version is never used for a package of ours.",
+        "sha256": "",
+        "version": "AA"
+      },
+      {
+        "note": "Ridgelauncher 0.1.0, program sha256 9b477bc24f7e8e9e",
+        "sha256": "5de1bd01d5c35461c86ed5507171b3d835e62ea881750e6757f74ed42845b8c4",
+        "version": "RA"
+      },
+      {
+        "note": "Ridgelauncher 0.2.0, program sha256 88af476bb7dccaa6; written to a stick on 2026-12-25 and replaced by RC the same evening: never installed in a car",
+        "sha256": "cf2085286cf91125276526aa51a4c3e0e1a05f71007fd5eebcf1798033d67448",
+        "version": "RB"
+      },
+      {
+        "note": "Ridgelauncher 0.2.1, program sha256 6802237d68e31d83; written to a stick on 2026-12-25 and replaced by RD the same night: never installed in a car",
+        "sha256": "2206e6abac1996d18eeb995f4a926bb874052d70911d79c9abcbbbf3b3382354",
+        "version": "RC"
+      },
+      {
+        "note": "Ridgelauncher 0.2.2, program sha256 6435fe7e0bcbdc2f",
+        "sha256": "c6def3251a6d7f73021ea47e2085f2f1a5e664d7e0b97ffd511745c374915f86",
+        "version": "RD"
+      },
+      {
+        "note": "Ridgelauncher 0.2.2, program sha256 6435fe7e0bcbdc2f",
+        "sha256": "1fecae1f983f759b34808d55e9f9fc918bd7514fc0befc342a0bfdf469a1bd04",
+        "version": "RE"
+      },
+      {
+        "note": "Ridgelauncher 0.3.0, program sha256 4ac5faba89434182",
+        "sha256": "d767c0fc37709d0f8911b0f3022e2783c9da92560dbc67aeaa721c193edc1b2d",
+        "version": "RF"
+      },
+      {
+        "note": "Ridgelauncher 0.4.0, program sha256 e643ef508573e160",
+        "sha256": "0549f914d9bce6c884e3a5592e1a19a554eb9819b6271d6e9fdb1756571fa8ab",
+        "version": "RG"
+      },
+      {
+        "note": "Ridgelauncher 0.4.1, program sha256 8166c0b8aa634613",
+        "sha256": "5ff10ad09b586df7096c3661bdd10a3ef813756f4e6d85db9f863fab5dbef311",
+        "version": "RH"
+      },
+      {
+        "note": "Ridgelauncher 0.5.0, program sha256 f6e93b0b5dcfe90c",
+        "sha256": "ed28724473023a112c7683342bfb5337bb6e854019244f47d910be453ddfda96",
+        "version": "RI"
+      },
+      {
+        "note": "Ridgelauncher 0.5.1, program sha256 58343b783919523a",
+        "sha256": "c915cbf04cc7cf768d1b0caa3ca87224fdefdfc7ac966ab49e21983f55820ed2",
+        "version": "RJ"
+      },
+      {
+        "note": "Ridgelauncher 0.6.0, program sha256 ca902b4f1a3c49a2",
+        "sha256": "2bf9cf894ea58ce320da360b0dca596a71845a38ed1b39c02995a99da513d2ab",
+        "version": "RK"
+      },
+      {
+        "note": "Ridgelauncher 0.6.0, program sha256 2309dde467537330",
+        "sha256": "71cd894c9884861332a3aee47fe645affc2b81b6ce44a9926b7ceca886bd39b9",
+        "version": "RL"
+      },
+      {
+        "note": "Ridgelauncher 0.6.0, program sha256 8001efce4889575b",
+        "sha256": "c68ab87ab72e5a22594143e573cf68a69e91657d1887a9bdd33ee54ca82ecb72",
+        "version": "RM"
+      },
+      {
+        "note": "Ridgelauncher 0.6.0, program sha256 00c49267d0a75d29",
+        "sha256": "9de342814956205aaeae2f9edf4ef99066b9f755f09dc915264c9cb36beee9f2",
+        "version": "RN"
+      },
+      {
+        "note": "Ridgelauncher 0.6.0, program sha256 eeaa3627688e02b9",
+        "sha256": "44e8ae2a4c98d0c28421d01640a98b6dbc7d770dd950108f92085ba9a0958ed0",
+        "version": "RO"
+      },
+      {
+        "note": "Ridgelauncher 0.7.0, program sha256 93e3698908e1579f; made on 2026-12-28 at 18:29, and RQ a minute later from the same program when the packing was run a second time by mistake: RP was never written to a stick",
+        "sha256": "5d61008c67d52d47aa38b94d449d82094362a8772d5fdaed025df82faf8450c5",
+        "version": "RP"
+      },
+      {
+        "note": "Ridgelauncher 0.7.0, program sha256 93e3698908e1579f",
+        "sha256": "4d88f09d2d2bd1f92e47928388f3fe49579b61faa500ced6d4205c72d2675ca3",
+        "version": "RQ"
+      },
+      {
+        "note": "Ridgelauncher 0.7.1, program sha256 f2f06f435304f27b",
+        "sha256": "832e4ba46ecd1dc169b0b4b3e3d6bc687bcb960f9ea6ddb38c7725bb7b981520",
+        "version": "RR"
+      },
+      {
+        "note": "Ridgelauncher 0.8.0, program sha256 f4a4d252b1a6999e",
+        "sha256": "84174d62745751ba7baac8fa9c390fb7e58faa1a748dc19b01a2280f6524ff76",
+        "version": "RS"
+      },
+      {
+        "note": "Ridgelauncher 0.8.1, program sha256 43daca7cc7f8339e",
+        "sha256": "b3d0a21a1b72da80e37769e65d21b57ab0a9e32b09489f5ca6a29ff33f6e194e",
+        "version": "RT"
+      },
+      {
+        "note": "Ridgelauncher 0.8.2, program sha256 d4f28651d7d80161",
+        "sha256": "3430a90e228bbeeb65d3e389daa227aaaedcb0e5915acc6082effdbc06bba724",
+        "version": "RU"
+      },
+      {
+        "note": "Ridgelauncher 0.8.3, program sha256 a0cf2538082d5e3e",
+        "sha256": "bdc717ac21c1149fef901fae3863e90ef27829891b20ada9651c0edec9d1a6bb",
+        "version": "RV"
+      },
+      {
+        "note": "Ridgelauncher 0.9.0, program sha256 e63f32821f9ed0ac",
+        "sha256": "a6e1a80ff7e4f30ec3dc1e04a3c5411e096c75f54ee1a3a0bb7221908002b7d6",
+        "version": "RW"
+      }
+    ],
+    "32218469": [
+      {
+        "note": "probe 0001, not installed anywhere",
+        "sha256": "60bf08b8566326c158409862502c7e5828dea6d107de43c38daee0e7464ebf13",
+        "version": "AA"
+      }
+    ]
+  }
+}

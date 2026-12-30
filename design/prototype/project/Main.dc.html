@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<title>Ridgelauncher på senterskjermen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+button{font:inherit}
+button:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 768px; height: 1120px; box-sizing: border-box; display: flex; flex-direction: column; background: #020617; color: #f8fafc; font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif">
+
+<div style="height: 56px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; background: #0f172a; border-bottom: 1px solid #1e293b; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">
+<span>Bilens statuslinje</span>
+<span style="font-variant-numeric: tabular-nums">16:26</span>
+</div>
+
+<div style="position: relative; height: 856px; overflow: hidden">
+
+<sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+<div style="box-sizing: border-box; height: 856px; padding: 24px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 24px">
+<div style="display: flex; align-items: center; gap: 20px">
+<svg viewBox="0 0 216 216" width="88" height="88" aria-hidden="true" style="flex: none; color: #f8fafc"><path fill="currentColor" fill-rule="evenodd" d="M85 0H131V85H216V131H173V173H131V216H85V131H0V85H43V43H85ZM88 88V128H128V88Z"></path></svg>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<p style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Ridgelauncher</p>
+<h1 style="margin: 0; font-size: 64px; line-height: 1.05; font-weight: 700; letter-spacing: -0.02em">Ridge</h1>
+</div>
+</div>
+<p style="margin: 0 0 8px; display: flex; align-items: center; gap: 12px; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #4ade80"><span style="width: 14px; height: 14px; background: #4ade80"></span>Telefon tilkoblet</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+
+<button onClick="{{ openPhone }}" style="display: flex; flex-direction: column; justify-content: space-between; gap: 4px; min-height: 200px; padding: 24px; text-align: left; color: #020617; background: #3b82f6; border: 1px solid #3b82f6; border-radius: 0; cursor: pointer">
+<span style="display: flex; align-items: center; gap: 12px; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase"><span style="width: 14px; height: 14px; background: #020617"></span>Telefon</span>
+<span><span style="display: block; font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.01em">Fullskjerm</span><span style="display: block; font-size: 20px; line-height: 28px">Telefonbildet i hele høyden.</span></span>
+</button>
+
+<button onClick="{{ toggleMap }}" style="display: flex; flex-direction: column; justify-content: space-between; gap: 4px; min-height: 200px; padding: 24px; text-align: left; color: {{ map.ink }}; background: {{ map.bg }}; border: 1px solid {{ map.edge }}; border-radius: 0; cursor: pointer">
+<span style="display: flex; align-items: center; gap: 12px; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{ map.label }}"><span style="box-sizing: border-box; width: 14px; height: 14px; border: 2px solid {{ map.label }}; background: {{ map.mark }}"></span>Førerdisplay {{ map.word }}</span>
+<span><span style="display: block; font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.01em">Kart bak rattet</span><span style="display: block; font-size: 20px; line-height: 28px; color: {{ map.soft }}">Telefonens kart mellom instrumentene.</span></span>
+</button>
+
+<button onClick="{{ openSettings }}" style="display: flex; flex-direction: column; justify-content: space-between; gap: 4px; min-height: 200px; padding: 24px; text-align: left; color: #f8fafc; background: #0f172a; border: 1px solid #64748b; border-radius: 0; cursor: pointer">
+<span style="display: flex; align-items: center; gap: 12px; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8"><span style="box-sizing: border-box; width: 14px; height: 14px; border: 2px solid #64748b"></span>Oppsett</span>
+<span><span style="display: block; font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.01em">Innstillinger</span><span style="display: block; font-size: 20px; line-height: 28px; color: #cbd5e1">Oppstart og skjerm.</span></span>
+</button>
+
+<button onClick="{{ openAbout }}" style="display: flex; flex-direction: column; justify-content: space-between; gap: 4px; min-height: 200px; padding: 24px; text-align: left; color: #f8fafc; background: #0f172a; border: 1px solid #64748b; border-radius: 0; cursor: pointer">
+<span style="display: flex; align-items: center; gap: 12px; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8"><span style="box-sizing: border-box; width: 14px; height: 14px; border: 2px solid #64748b"></span>Informasjon</span>
+<span><span style="display: block; font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.01em">Om Ridge</span><span style="display: block; font-size: 20px; line-height: 28px; color: #cbd5e1">Versjon og utvikler.</span></span>
+</button>
+
+<div style="display: flex; flex-direction: column; justify-content: space-between; gap: 4px; min-height: 200px; box-sizing: border-box; padding: 24px; background: #020617; border: 2px dashed #64748b">
+<span style="display: flex; align-items: center; gap: 12px; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8"><span style="box-sizing: border-box; width: 14px; height: 14px; border: 2px solid #64748b"></span>Venter</span>
+<span><span style="display: block; font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.01em; color: #94a3b8">Android Auto</span><span style="display: block; font-size: 20px; line-height: 28px; color: #cbd5e1">Kommer når fullskjerm er ferdig.</span></span>
+</div>
+
+<div style="display: flex; flex-direction: column; justify-content: space-between; gap: 4px; min-height: 200px; box-sizing: border-box; padding: 24px; background: #020617; border: 2px dashed #64748b">
+<span style="display: flex; align-items: center; gap: 12px; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8"><span style="box-sizing: border-box; width: 14px; height: 14px; border: 2px solid #64748b"></span>Venter</span>
+<span><span style="display: block; font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.01em; color: #94a3b8">Verktøy</span><span style="display: block; font-size: 20px; line-height: 28px; color: #cbd5e1">Logger og systeminformasjon.</span></span>
+</div>
+
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isPhoneFull }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 10px; top: 0; box-sizing: border-box; width: 748px; height: 856px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; background: #1e293b; border: 1px dashed #64748b">
+<p style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #60a5fa">Fullskjerm</p>
+<p style="margin: 0; font-size: 28px; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums">748 × 856</p>
+<p style="margin: 0; max-width: 520px; font-size: 20px; line-height: 28px; color: #cbd5e1">Telefonbildet. Telefonen tegner alt som vises her, og Ridge legger ingenting oppå.</p>
+</div>
+</sc-if>
+
+<sc-if value="{{ isPhoneStock }}" hint-placeholder-val="{{ false }}">
+<div>
+<div style="position: absolute; left: 10px; top: 12px; width: 748px; display: grid; gap: 8px">
+<div style="height: 104px; box-sizing: border-box; display: flex; align-items: center; padding: 0 24px; background: #0f172a; border: 1px solid #1e293b; font-size: 18px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Bilens flis</div>
+<div style="height: 104px; box-sizing: border-box; display: flex; align-items: center; padding: 0 24px; background: #0f172a; border: 1px solid #1e293b; font-size: 18px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Bilens flis</div>
+<div style="height: 104px; box-sizing: border-box; display: flex; align-items: center; padding: 0 24px; background: #0f172a; border: 1px solid #1e293b; font-size: 18px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Bilens flis</div>
+</div>
+<div style="position: absolute; left: 10px; top: 368px; box-sizing: border-box; width: 748px; height: 480px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; background: #1e293b; border: 1px dashed #64748b">
+<p style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Som levert</p>
+<p style="margin: 0; font-size: 28px; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums">748 × 480</p>
+<p style="margin: 0; max-width: 520px; font-size: 20px; line-height: 28px; color: #cbd5e1">Telefonbildet slik bilen viser det i dag. Slå på Fullskjerm under Innstillinger.</p>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isSettings }}" hint-placeholder-val="{{ false }}">
+<div style="box-sizing: border-box; height: 856px; padding: 24px; display: flex; flex-direction: column; gap: 24px">
+<h1 style="margin: 0; font-size: 40px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em">Innstillinger</h1>
+<div style="background: #0f172a; border: 1px solid #64748b">
+<sc-for list="{{ settings }}" as="row" hint-placeholder-count="3">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: center; min-height: 104px; box-sizing: border-box; padding: 16px 24px; border-top: 1px solid {{ row.rule }}">
+<div><p style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 700">{{ row.title }}</p><p style="margin: 0; font-size: 20px; line-height: 28px; color: #cbd5e1">{{ row.text }}</p></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid #64748b">
+<button onClick="{{ row.setOff }}" aria-pressed="{{ row.offPressed }}" style="min-height: 72px; min-width: 104px; padding: 0 24px; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{ row.offInk }}; background: {{ row.offBg }}; border: 0; border-radius: 0; cursor: pointer">Av</button>
+<button onClick="{{ row.setOn }}" aria-pressed="{{ row.onPressed }}" style="min-height: 72px; min-width: 104px; padding: 0 24px; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{ row.onInk }}; background: {{ row.onBg }}; border: 0; border-left: 1px solid #64748b; border-radius: 0; cursor: pointer">På</button>
+</div>
+</div>
+</sc-for>
+</div>
+<dl style="margin: 0; background: #0f172a; border: 1px solid #64748b">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding: 16px 24px"><dt style="font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Telefonbilde</dt><dd style="margin: 0; font-size: 28px; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums">{{ phoneSize }}</dd></div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding: 16px 24px; border-top: 1px solid #1e293b"><dt style="font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Kart bak rattet</dt><dd style="margin: 0; font-size: 28px; line-height: 1.1; font-weight: 700">{{ map.word }}</dd></div>
+</dl>
+</div>
+</sc-if>
+
+<sc-if value="{{ isAbout }}" hint-placeholder-val="{{ false }}">
+<div style="box-sizing: border-box; height: 856px; padding: 24px; display: flex; flex-direction: column; gap: 24px">
+<h1 style="margin: 0; font-size: 40px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em">Om Ridge</h1>
+<div style="display: flex; align-items: center; gap: 24px; padding: 24px; background: #0f172a; border: 1px solid #64748b">
+<svg viewBox="0 0 216 216" width="96" height="96" aria-hidden="true" style="flex: none; color: #f8fafc"><path fill="currentColor" fill-rule="evenodd" d="M85 0H131V85H216V131H173V173H131V216H85V131H0V85H43V43H85ZM88 88V128H128V88Z"></path></svg>
+<div><p style="margin: 0; font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.01em">Ridgelauncher</p><p style="margin: 0; font-size: 20px; line-height: 28px; color: #cbd5e1">Utviklet av Halsen Utvikling.</p></div>
+</div>
+<dl style="margin: 0; background: #0f172a; border: 1px solid #64748b">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding: 16px 24px"><dt style="font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Navn</dt><dd style="margin: 0; font-size: 28px; line-height: 1.1; font-weight: 700">Ridgelauncher</dd></div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding: 16px 24px; border-top: 1px solid #1e293b"><dt style="font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Utvikler</dt><dd style="margin: 0; font-size: 28px; line-height: 1.1; font-weight: 700">Halsen Utvikling</dd></div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding: 16px 24px; border-top: 1px solid #1e293b"><dt style="font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Versjon</dt><dd style="margin: 0; font-size: 28px; line-height: 1.1; font-weight: 700">[VERSJON]</dd></div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding: 16px 24px; border-top: 1px solid #1e293b"><dt style="font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Lisens</dt><dd style="margin: 0; font-size: 28px; line-height: 1.1; font-weight: 700">GPL-3.0</dd></div>
+</dl>
+<div style="display: grid; gap: 8px; padding: 24px; background: #0f172a; border: 1px solid #64748b">
+<p style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Uavhengig</p>
+<p style="margin: 0; font-size: 24px; line-height: 32px; color: #cbd5e1">Ridge er ikke laget av bilprodusenten eller telefonprodusenten, og er ikke tilknyttet dem.</p>
+</div>
+</div>
+</sc-if>
+
+</div>
+
+<div style="height: 112px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: #0f172a; border-top: 1px solid #1e293b; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Bilens klimalinje</div>
+
+<div style="height: 96px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 24px; border-top: 1px solid #1e293b">
+<button onClick="{{ goHome }}" style="min-height: 72px; padding: 0 32px; font-size: 24px; font-weight: 700; color: #f8fafc; background: #020617; border: 1px solid #64748b; border-radius: 0; cursor: pointer">Hjem</button>
+<p style="margin: 0; font-size: 20px; line-height: 28px; color: #94a3b8">Bilens hjemknapp under skjermen</p>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":768,"height":1120}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = Object.assign({ screen: 'home', full: true, map: false, auto: true }, this.state || {});
+    const set = (patch) => () => this.setState(patch);
+    const seg = (on) => ({
+      offBg: on ? '#0f172a' : '#f8fafc', offInk: on ? '#cbd5e1' : '#020617',
+      onBg: on ? '#f8fafc' : '#0f172a', onInk: on ? '#020617' : '#cbd5e1',
+      offPressed: on ? 'false' : 'true', onPressed: on ? 'true' : 'false'
+    });
+    const row = (key, title, text, first) => Object.assign(
+      { title: title, text: text, rule: first ? 'transparent' : '#1e293b', setOff: set({ [key]: false }), setOn: set({ [key]: true }) },
+      seg(s[key])
+    );
+    return {
+      isHome: s.screen === 'home',
+      isPhoneFull: s.screen === 'phone' && s.full,
+      isPhoneStock: s.screen === 'phone' && !s.full,
+      isSettings: s.screen === 'settings',
+      isAbout: s.screen === 'about',
+      goHome: set({ screen: 'home' }),
+      openPhone: set({ screen: 'phone' }),
+      openSettings: set({ screen: 'settings' }),
+      openAbout: set({ screen: 'about' }),
+      toggleMap: set({ map: !s.map }),
+      phoneSize: s.full ? '748 × 856' : '748 × 480',
+      map: s.map
+        ? { word: 'på', bg: '#f8fafc', ink: '#020617', edge: '#f8fafc', label: '#020617', mark: '#020617', soft: '#020617' }
+        : { word: 'av', bg: '#0f172a', ink: '#f8fafc', edge: '#64748b', label: '#94a3b8', mark: 'transparent', soft: '#cbd5e1' },
+      settings: [
+        row('full', 'Fullskjerm', 'Vis telefonbildet i hele høyden.', true),
+        row('auto', 'Start med telefonen', 'Åpne fullskjerm når telefonen kobles til.', false),
+        row('map', 'Kart bak rattet', 'Vis telefonens kart mellom instrumentene.', false)
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

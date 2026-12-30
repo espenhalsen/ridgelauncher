@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<title>Kartvinduet i førerdisplayet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+button{font:inherit}
+button:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 1440px; height: 640px; box-sizing: border-box; padding: 32px; display: flex; flex-direction: column; gap: 24px; background: #020617; color: #f8fafc; font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif">
+
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 24px">
+<p style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Førerdisplay, skjematisk</p>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid #64748b">
+<sc-for list="{{ modes }}" as="mode" hint-placeholder-count="3">
+<button onClick="{{ mode.pick }}" aria-pressed="{{ mode.pressed }}" style="min-height: 72px; min-width: 200px; padding: 0 24px; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{ mode.ink }}; background: {{ mode.bg }}; border: 0; border-left: 1px solid {{ mode.rule }}; border-radius: 0; cursor: pointer">{{ mode.label }}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 8px; padding: 24px; background: #0f172a; border: 1px solid #64748b">
+<div style="display: flex; align-items: center; justify-content: center; border: 1px solid #1e293b; font-size: 18px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Bilens instrument</div>
+<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 24px; background: {{ win.bg }}; color: {{ win.ink }}; border: 1px {{ win.edge }}">
+<p style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase">{{ win.label }}</p>
+<p style="margin: 0; font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.01em">{{ win.title }}</p>
+<p style="margin: 0; max-width: 420px; font-size: 20px; line-height: 28px">{{ win.text }}</p>
+</div>
+<div style="display: flex; align-items: center; justify-content: center; border: 1px solid #1e293b; font-size: 18px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Bilens instrument</div>
+</div>
+
+<p style="margin: 0; font-size: 20px; line-height: 28px; color: #94a3b8">Bilen eier denne skjermen. Bare innholdet i kartvinduet endres. Størrelsen på skjermen og vinduet er ikke kjent ennå, så proporsjonene her er ikke målt.</p>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":640}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const mode = (this.state && this.state.mode) || 'phone';
+    const windows = {
+      off: { bg: '#020617', ink: '#94a3b8', edge: 'dashed #64748b', label: 'Av', title: 'Ingen kart', text: 'Vinduet er lukket, og instrumentene står alene.' },
+      car: { bg: '#1e293b', ink: '#f8fafc', edge: 'solid #64748b', label: 'Bilens kart', title: 'Innebygd navigasjon', text: 'Slik bilen viser kartet i dag, også når telefonen navigerer.' },
+      phone: { bg: '#3b82f6', ink: '#020617', edge: 'solid #3b82f6', label: 'Telefonens kart', title: 'Kart fra telefonen', text: 'Målet: kartet telefonen sender, i det samme vinduet.' }
+    };
+    const names = [['off', 'Av'], ['car', 'Bilens kart'], ['phone', 'Telefonens kart']];
+    return {
+      win: windows[mode],
+      modes: names.map((n, i) => ({
+        label: n[1],
+        pick: () => this.setState({ mode: n[0] }),
+        pressed: n[0] === mode ? 'true' : 'false',
+        bg: n[0] === mode ? '#f8fafc' : '#0f172a',
+        ink: n[0] === mode ? '#020617' : '#cbd5e1',
+        rule: i === 0 ? 'transparent' : '#64748b'
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

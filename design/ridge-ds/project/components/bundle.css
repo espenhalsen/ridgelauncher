@@ -1,0 +1,81 @@
+/* Ridgelauncher Design System: component styles. Values come from tokens only. */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--font-sans); font-size: 24px; line-height: 32px; -webkit-font-smoothing: antialiased; }
+
+.rg-stage { padding: var(--space-6); display: grid; gap: var(--space-4); align-content: start; }
+.rg-stage--row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: stretch; }
+
+/* Label: the uppercase utility style, optionally with the square state mark. */
+.rg-label { margin: 0; display: inline-flex; align-items: center; gap: var(--space-3); font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
+.rg-mark { flex: none; width: 14px; height: 14px; border: var(--border-strong) solid var(--line-strong); border-radius: var(--radius-none); }
+.rg-label--ok { color: var(--ok); } .rg-label--ok .rg-mark { background: var(--ok); border-color: var(--ok); }
+.rg-label--warn { color: var(--warn); } .rg-label--warn .rg-mark { background: var(--warn); border-color: var(--warn); }
+.rg-label--alert { color: var(--alert); } .rg-label--alert .rg-mark { background: var(--alert); border-color: var(--alert); }
+.rg-label--signal { color: var(--signal-ink); } .rg-label--signal .rg-mark { background: var(--signal-ink); border-color: var(--signal-ink); }
+
+/* Tile: the launcher's unit. */
+.rg-tile { display: grid; gap: var(--space-1); align-content: space-between; min-height: var(--tile-min-h); padding: var(--space-6); text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: var(--border-width) solid var(--line-strong); border-radius: var(--radius-none); cursor: pointer; transition: background var(--dur-press) var(--ease-standard); }
+.rg-tile:active { background: var(--surface-raised); }
+.rg-tile__title { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; }
+.rg-tile__text { margin: 0; font-size: 20px; line-height: 28px; color: var(--ink-soft); }
+.rg-tile--selected { background: var(--inverse); color: var(--on-inverse); border-color: var(--inverse); }
+.rg-tile--selected .rg-label, .rg-tile--selected .rg-tile__text { color: var(--on-inverse); }
+.rg-tile--selected .rg-mark { border-color: var(--on-inverse); }
+.rg-tile--live { background: var(--signal); color: var(--on-signal); border-color: var(--signal); }
+.rg-tile--live .rg-label, .rg-tile--live .rg-tile__text { color: var(--on-signal); }
+.rg-tile--live .rg-mark { background: var(--on-signal); border-color: var(--on-signal); }
+.rg-tile--waiting { background: var(--ground); border: var(--border-strong) dashed var(--line-strong); cursor: default; }
+.rg-tile--waiting .rg-tile__title { color: var(--ink-muted); }
+
+/* Button. */
+.rg-button { display: inline-flex; align-items: center; justify-content: center; min-height: var(--touch-min); padding: 0 var(--space-8); font: inherit; font-size: 24px; font-weight: 700; color: var(--on-inverse); background: var(--inverse); border: var(--border-width) solid var(--inverse); border-radius: var(--radius-none); cursor: pointer; transition: background var(--dur-press) var(--ease-standard); }
+.rg-button--outline { color: var(--ink); background: var(--ground); border-color: var(--line-strong); }
+.rg-button--outline:active { background: var(--surface-raised); }
+.rg-button--waiting { color: var(--ink-muted); background: var(--ground); border: var(--border-strong) dashed var(--line-strong); cursor: default; }
+.rg-button--wide { display: flex; width: 100%; }
+.rg-button:focus-visible, .rg-tile:focus-visible, .rg-segmented button:focus-visible { outline: var(--border-strong) solid var(--signal-ink); outline-offset: 2px; }
+
+/* Segmented: choose one of a few. The square switch is the two-segment case. */
+.rg-segmented { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: var(--border-width) solid var(--line-strong); border-radius: var(--radius-none); }
+.rg-segmented button { min-height: var(--touch-min); min-width: 104px; padding: 0 var(--space-6); font: inherit; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); background: var(--surface); border: 0; border-radius: var(--radius-none); cursor: pointer; }
+.rg-segmented button + button { border-left: var(--border-width) solid var(--line-strong); }
+.rg-segmented button[aria-pressed="true"] { color: var(--on-inverse); background: var(--inverse); }
+
+/* Row: a setting, with its control on the right. */
+.rg-rows { margin: 0; padding: 0; list-style: none; border: var(--border-width) solid var(--line-strong); background: var(--surface); }
+.rg-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-6); align-items: center; min-height: 104px; padding: var(--space-4) var(--space-6); }
+.rg-row + .rg-row { border-top: var(--border-width) solid var(--line); }
+.rg-row__title { margin: 0; font-size: 24px; line-height: 32px; font-weight: 700; }
+.rg-row__text { margin: 0; font-size: 20px; line-height: 28px; color: var(--ink-soft); }
+
+/* Readout: terms and figures. */
+.rg-readout { margin: 0; border: var(--border-width) solid var(--line-strong); background: var(--surface); }
+.rg-readout > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-6); padding: var(--space-4) var(--space-6); }
+.rg-readout > div + div { border-top: var(--border-width) solid var(--line); }
+.rg-readout dt { font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
+.rg-readout dd { margin: 0; font-size: 28px; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* Notice: a framed message with its state word on top. */
+.rg-notice { display: grid; gap: var(--space-2); padding: var(--space-6); background: var(--surface); border: var(--border-width) solid var(--line-strong); border-radius: var(--radius-none); }
+.rg-notice p { margin: 0; color: var(--ink-soft); }
+
+/* Screen: the centre screen and its three zones. Used by the prototype and the layout page. */
+.rg-screen { position: relative; width: var(--screen-w); height: var(--screen-h); background: var(--ground); border: var(--border-width) solid var(--line-strong); overflow: hidden; }
+.rg-screen__status, .rg-screen__climate { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-6); background: var(--surface); color: var(--ink-muted); font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.rg-screen__status { top: 0; height: var(--status-h); border-bottom: var(--border-width) solid var(--line); }
+.rg-screen__climate { bottom: 0; height: var(--climate-h); border-top: var(--border-width) solid var(--line); }
+.rg-screen__stage { position: absolute; left: 0; right: 0; top: var(--status-h); height: var(--stage-h); }
+.rg-phone { position: absolute; left: var(--stage-inset); width: var(--phone-w); display: grid; place-content: center; gap: var(--space-2); text-align: center; background: var(--surface-raised); border: var(--border-width) dashed var(--line-strong); color: var(--ink-soft); }
+.rg-phone--full { top: 0; height: var(--phone-full-h); }
+.rg-phone--stock { top: calc(var(--phone-stock-y) - var(--status-h)); height: var(--phone-stock-h); }
+.rg-phone b { font-size: 28px; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) { .rg-tile, .rg-button { transition: none; } }
+
+/* Logo: the mark as a picture, alone or with the name beside it. */
+.rg-logo { flex: none; display: block; width: var(--space-16); height: var(--space-16); }
+.rg-logo--s { width: var(--space-12); height: var(--space-12); }
+.rg-logo--l { width: calc(var(--space-12) * 2); height: calc(var(--space-12) * 2); }
+.rg-logo-plate { display: inline-flex; padding: var(--space-4); background: var(--inverse); }
+.rg-lockup { display: flex; align-items: center; gap: var(--space-4); }
+.rg-lockup__name { margin: 0; font-size: 40px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }

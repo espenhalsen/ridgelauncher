@@ -1,0 +1,63 @@
+{
+  "v": 3,
+  "layout": "files",
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-24T23:34:39Z"
+  },
+  "title": "Ridgelauncher Design System",
+  "namespace": "Ridgelauncher",
+  "libraries": [],
+  "sections": {},
+  "groups": [
+    "Logos"
+  ],
+  "assetGroups": {
+    "Logos": {
+      "name": "Logos",
+      "tile": "l",
+      "order": [
+        "ridge-mark-white.svg",
+        "ridge-mark-black.svg",
+        "original/halsen-utvikling-mark-white.png",
+        "original/halsen-utvikling-mark-black.png"
+      ],
+      "files": {
+        "ridge-mark-white.svg": {
+          "name": "ridge-mark-white.svg",
+          "blob": "99057a2902b7250f09f3a6530f4d7b43",
+          "size": 222,
+          "type": "image/svg+xml"
+        },
+        "ridge-mark-black.svg": {
+          "name": "ridge-mark-black.svg",
+          "blob": "9973436411bca5e1cb9cdddd258ae907",
+          "size": 222,
+          "type": "image/svg+xml"
+        },
+        "original/halsen-utvikling-mark-white.png": {
+          "name": "original/halsen-utvikling-mark-white.png",
+          "blob": "11e7a4db2dd21eac8eadfa08f2a4ac00",
+          "size": 1419,
+          "type": "image/png"
+        },
+        "original/halsen-utvikling-mark-black.png": {
+          "name": "original/halsen-utvikling-mark-black.png",
+          "blob": "f9709cbc49fba6c1c9c6042c564ea41f",
+          "size": 3364,
+          "type": "image/png"
+        }
+      }
+    }
+  },
+  "blobs": {},
+  "docs": {
+    "sections": []
+  },
+  "lastChange": {
+    "by": "Espen",
+    "at": "2026-12-27T17:37:00Z",
+    "via": "The sources in the Ridgelauncher repository",
+    "note": "The stage carries the car's own measures, as the car gave them to the launcher: status-h 56, stage-h 856, phone-full-h 856. Two new tokens for the car's own largest view: car-view-y 64 and car-view-h 848."
+  }
+}

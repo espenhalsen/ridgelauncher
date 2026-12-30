@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ihupack"
+version = "0.1.0"
+description = "Build, inspect and verify USB app packages for the Sensus Connect head unit"
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "GPL-3.0-or-later" }
+
+[project.scripts]
+ihupack = "ihupack.cli:main"
+
+[tool.setuptools]
+packages = ["ihupack"]
