@@ -1,8 +1,34 @@
-# Ridgelauncher
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="design/brand/ridge-mark-white.svg">
+    <img src="design/brand/ridge-mark-black.svg" width="84" height="84" alt="The Ridge mark">
+  </picture>
+</p>
 
-Full-screen Apple CarPlay on the centre screen of your Volvo, and your phone's map in the driver display.
+<h1 align="center">Ridgelauncher</h1>
 
-![The phone's guidance in the driver display of a Volvo V90](docs/img/guidance-1.jpg)
+<p align="center">
+  Full-screen Apple CarPlay on the centre screen of your Volvo,<br>
+  and your phone's map in the driver display.
+</p>
+
+<p align="center">
+  <img src="docs/img/badge-status.svg" alt="Status: working prototype" height="22">
+  <img src="docs/img/badge-car.svg" alt="Runs in: Volvo V90, model year 2020" height="22">
+  <img src="docs/img/badge-unit.svg" alt="Head unit: Sensus Connect" height="22">
+  <img src="docs/img/badge-licence.svg" alt="Licence: GPL-3.0-or-later" height="22">
+</p>
+
+<p align="center">
+  <a href="docs/how-it-works.md">How it works</a> ·
+  <a href="docs/safety.md">Safety</a> ·
+  <a href="docs/timeline.md">Timeline</a> ·
+  <a href="docs/method.md">How the work is done</a>
+</p>
+
+<p align="center">
+  <img src="docs/img/guidance-1.jpg" alt="The phone's guidance in the driver display of a Volvo V90" width="100%">
+</p>
 
 Ridgelauncher, or Ridge for short, is an open-source app for Volvo cars with Sensus Connect. It lets CarPlay use the full height of the centre screen and puts the phone's own navigation view where the car's map sits in the driver display. It is developed by Halsen Utvikling and released under the GNU General Public License, version 3 or later.
 
@@ -14,7 +40,9 @@ Ridge is an independent project. It is not made or endorsed by Volvo or Apple.
 - **Your phone's map in the driver display.** The map and turn-by-turn guidance from your phone, right behind the wheel.
 - **The car stays the car.** The reversing camera still takes the screen when it needs it, and CarPlay returns by itself afterwards.
 
-![Both screens at once: the phone's map behind the wheel and CarPlay in full height on the centre screen](docs/img/both-screens-2.jpg)
+<p align="center">
+  <img src="docs/img/both-screens-2.jpg" alt="Both screens at once: the phone's map behind the wheel and CarPlay in full height on the centre screen" width="100%">
+</p>
 
 ## Status
 

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="187" height="22" viewBox="0 0 187 22" role="img" aria-label="licence: GPL-3.0-or-later">
+<title>licence: GPL-3.0-or-later</title>
+<clipPath id="r"><rect width="187" height="22" rx="4"/></clipPath>
+<g clip-path="url(#r)"><rect width="63" height="22" fill="#475569"/><rect x="63" width="124" height="22" fill="#0f172a"/></g>
+<rect x="0.5" y="0.5" width="186" height="21" rx="3.5" fill="none" stroke="#64748b"/>
+<g fill="#f8fafc" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle">
+<text x="31.5" y="15">licence</text><text x="125.0" y="15" font-weight="600">GPL-3.0-or-later</text></g>
+</svg>
