@@ -1,36 +1,43 @@
 # Ridgelauncher
 
-Full-screen Apple CarPlay on the centre screen of a Volvo with Sensus Connect, and the phone's own map in the driver display.
+Full-screen Apple CarPlay on the centre screen of your Volvo, and your phone's map in the driver display.
 
-Ridgelauncher, or Ridge for short, is an open-source app for the Sensus Connect head unit. It runs beside the car's own software and writes nothing to the software stored in the car. It is developed by Halsen Utvikling and released under the GNU General Public License, version 3 or later.
+Ridgelauncher, or Ridge for short, is an open-source app for Volvo cars with Sensus Connect. It lets CarPlay use the full height of the centre screen and puts the phone's own navigation view where the car's map sits in the driver display. It is developed by Halsen Utvikling and released under the GNU General Public License, version 3 or later.
 
-This project is not made, endorsed or supported by Volvo or Apple. Their names are used only to say what the app works with.
+Ridge is an independent project. It is not made or endorsed by Volvo or Apple.
 
-## Where it stands
+## What you get
 
-Ridge is a working prototype. It runs in one car, a Volvo V90 from model year 2020. In that car it has done two things on real drives, the longest of them 77 minutes:
+- **CarPlay in full height.** The picture runs from the car's top bar down to the climate row, and touch works across all of it.
+- **Your phone's map in the driver display.** The map and turn-by-turn guidance from your phone, right behind the wheel.
+- **The car stays the car.** The reversing camera and the car's own views still take the screen when they need it, and CarPlay returns when they are done.
 
-- CarPlay fills the centre screen from the top bar down to the climate row, and touch works across all of it.
-- The phone's own map for an instrument cluster is shown in the driver display, where the car's own map normally sits.
+## Status
 
-It is not ready for other cars yet, and there is no release to install. A drive still takes a few steps in a fixed order, and a USB stick has to stay in the car. Making it plug and play is the next large piece of work.
+Ridge runs today in a Volvo V90 from model year 2020, on real drives. We release as we go: every version that has proven itself in the car is published here, with notes on what changed.
 
-## How it works, in short
+More models and software versions will follow. Ridge checks the software in the car before it does anything, and it stays inactive on a car it does not know.
 
-The car already speaks CarPlay, and Ridge does not replace that. It asks the phone for a larger picture and for a second one meant for the driver display. It takes the pictures the car receives, decodes them with the car's own decoder and draws them itself.
+Coming next:
 
-Everything Ridge changes lives in the memory of programs that are already running. Restart the head unit and every change is gone. What stays is the app itself, installed the way the car installs any app, and its own folder of settings and logs.
+- One install, then plug in your phone and drive. Today a drive takes a few steps in a fixed order and a USB stick that stays in the car.
+- A desktop launcher that prepares the USB stick for your car.
+- English and Norwegian in the app.
+- A guide to building your own version.
 
-## Safety
+## How it works
 
-A car is not a place for careless software. These are the rules the app is built under:
+The car already speaks CarPlay, and Ridge builds on that. It asks the phone for a larger picture and for a second one made for the driver display. It takes the pictures the car receives, decodes them with the car's own decoder and draws them itself.
 
-- Before it changes anything, it checks that the car's programs are the ones it knows. Where they are not, it leaves them alone.
-- It writes a value only where it finds exactly the value it expects, and it keeps a record so that each change can be put back.
-- When the phone is unplugged, what was changed is put back.
-- It never connects to the internet. The one stream it receives is the picture for the driver display, sent by the phone over the cable.
+## Built to be safe in a car
 
-There is a good deal we cannot claim yet. One car has run it, and not for long. Read [docs/safety.md](docs/safety.md) before you consider using any of this. If you do, it is at your own risk.
+Ridge changes nothing in the software stored in your car. Everything it does lives in the memory of programs that are already running, so a restart of the head unit brings the car back to how it was.
+
+- It checks the car's programs before it acts, and leaves alone anything it does not recognise.
+- It writes only where it finds exactly the value it expects, and it puts each change back when you unplug the phone.
+- It never connects to the internet.
+
+[docs/safety.md](docs/safety.md) tells you exactly what Ridge changes, how it is tested and what is still ahead. As with any modification of a car, you use it at your own risk.
 
 ## What is in this repository
 
@@ -39,17 +46,17 @@ There is a good deal we cannot claim yet. One car has run it, and not for long. 
 | `app/` | Ridgelauncher itself, with its build setup and its tests |
 | `tools/` | Our own tools: a packer and inspector for USB app packages, a scanner for what the app brings back from the car, a reader for machine code, and a reader for the head unit's identity |
 | `design/` | The design system, the prototype of the app's screens, and the mark |
-| `docs/` | How the app is kept safe. Pages on how it works and how the work has been done will follow |
+| `docs/` | How Ridge is kept safe. Pages on how it works and how it was made will follow |
 
 The build setup is our own, and no file from the car's maker is in this repository.
 
-## Building and testing
+## Building it yourself
 
-`app/README.md` says how to build the app and how to run its tests. The tests run on a PC against a made-up head unit, so you do not need a car to work on the code.
+The app builds with its own build setup, and its tests run on a PC against a made-up head unit, so you can work on the code without a car. `app/README.md` has the commands. A step-by-step guide to building and installing your own version comes with the next release.
 
 ## Taking part
 
-The project is young and the code changes quickly. Questions, corrections and reports from other cars are welcome as issues. If you want to help with a car we do not know yet, say which model, model year and software version you have.
+Questions, corrections and reports from other cars are welcome as issues. If you want to help bring Ridge to a car we do not know yet, tell us the model, the model year and the software version.
 
 ## Licence
 
