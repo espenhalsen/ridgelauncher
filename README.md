@@ -8,15 +8,15 @@ Ridge is an independent project. It is not made or endorsed by Volvo or Apple.
 
 ## What you get
 
-- **CarPlay in full height.** The picture runs from the car's top bar down to the climate row, and touch works across all of it.
+- **CarPlay in full height.** The picture runs from the car's top bar down to the climate row, and you tap and swipe in it as usual, with one finger.
 - **Your phone's map in the driver display.** The map and turn-by-turn guidance from your phone, right behind the wheel.
-- **The car stays the car.** The reversing camera and the car's own views still take the screen when they need it, and CarPlay returns when they are done.
+- **The car stays the car.** The reversing camera still takes the screen when it needs it, and CarPlay returns by itself afterwards.
 
 ## Status
 
 Ridge runs today in a Volvo V90 from model year 2020, on real drives. We release as we go: every version that has proven itself in the car is published here, with notes on what changed.
 
-More models and software versions will follow. Ridge checks the software in the car before it does anything, and it stays inactive on a car it does not know.
+More models and software versions will follow. Before Ridge changes anything in the car's phone program, it checks that the program is the build it knows. On any other build it changes nothing there.
 
 Coming next:
 
@@ -33,10 +33,10 @@ Read more in [How Ridge works](docs/how-it-works.md).
 
 ## Built to be safe in a car
 
-Ridge changes nothing in the software stored in your car. Everything it does lives in the memory of programs that are already running, so a restart of the head unit brings the car back to how it was.
+Ridge writes nothing to the software stored in your car. It changes values in the memory of running programs and in the display's registers, and it places a small piece of its own in the car's phone program. None of that survives a restart of the head unit, so a restart brings the car back to how it was.
 
-- It checks the car's programs before it acts, and leaves alone anything it does not recognise.
-- It writes only where it finds exactly the value it expects, and it puts each change back when you unplug the phone.
+- Before it changes a setting or a pointer, it checks that it holds a value it knows.
+- After you unplug the phone, when its work for the drive ends, it puts its changes back.
 - It never connects to the internet.
 
 [docs/safety.md](docs/safety.md) tells you exactly what Ridge changes, how it is tested and what is still ahead. As with any modification of a car, you use it at your own risk.

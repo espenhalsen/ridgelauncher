@@ -12,9 +12,9 @@ The driver display has a window for the car's own map. CarPlay has a view made f
 
 Before the phone connects, Ridge changes the size the car is about to tell it, from 748 by 480 to 748 by 856. The phone then draws CarPlay that tall.
 
-The car's own window cannot show a picture of that height, so Ridge shows it instead. It reads the video from the same place in memory where the car receives it, decodes it with the head unit's decoder and draws it in its own view, which the car lets an app open at full height. A touch on that view is handed to the phone the same way the car hands on its own touches.
+The car's own window cannot show a picture of that height, so Ridge shows it instead. It reads the video from the same place in memory where the car receives it, decodes it with the head unit's decoder and draws it in its own view, which the car lets an app open at full height. A touch on that view is handed to the phone through the car's own touch library, one finger at a time.
 
-When the car needs the screen, for the reversing camera for instance, it takes it. Ridge steps back, and when the car is done it asks the phone to draw for it again.
+When the car needs the screen for the reversing camera, it takes it. Ridge steps back, and when the car is done it asks the phone to draw for it again.
 
 ## The phone's map in the driver display
 
@@ -27,8 +27,8 @@ The display unit has a layer for the driver display's map. Ridge points that lay
 ## The parts
 
 - **The face** is the app you see on the centre screen. It is written for the car's own Qt, and it decodes and draws both pictures.
-- **The worker** is a second copy of the same program without a screen. It makes the changes in memory, keeps the record of them and puts them back. Keeping it apart from the face means that a fault in drawing ends the face and leaves the worker to clean up.
-- **The piece** is the small part that runs inside the car's program for the phone link. It only receives, counts and passes on.
+- **The worker** is a second copy of the same program without a screen. It makes the changes in memory, writes down what would not put itself right, and puts the changes back when the drive's work ends. Keeping it apart from the face means that a fault in drawing ends the face and leaves the worker to clean up.
+- **The piece** is the small part that runs inside the car's program for the phone link. It adds the second screen to what the car tells the phone, receives the stream that follows, and passes the pictures out.
 
 ## The USB stick, for now
 
