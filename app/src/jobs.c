@@ -130,7 +130,19 @@ static void hold_run_here(void)
     log_line("job: hold asked for; from here on the log is written in the program's own folder");
     log_close();
     log_part = 1;
-    if (out_begin_hold()) log_attach_file(out_create(L"ridge.log"));
+    if (out_begin_hold()) {
+        if (job_at_home) {
+            /* A run without a stick (version 0.10): its folder says what it is, so that it can be removed when there are too
+             * many of them (os.c, hold_trim), and its log takes no more than one run may write. */
+            HANDLE word = out_create(HOME_MARKER);
+            if (word != BAD_HANDLE) {
+                file_write(word, "a run without a stick\r\n", 23);
+                out_close(word);
+            }
+            log_bound(HOME_LOG_BYTES);
+        }
+        log_attach_file(out_create(L"ridge.log"));
+    }
     folder_used = 1;
     log_line("job: hold started");
     if (!path_out[0]) {

@@ -15,7 +15,8 @@
 //     to show, they animate nothing.
 //   - What the program is told goes through Qt's log as one word after "RIDGE:".
 //   - One thing can be touched, and only when the program offers it: a button that asks for the
-//     large view (the car's page group view), and in that view a button that leaves it.
+//     large view (the car's page group view), and in that view a button that leaves it. (The page
+//     of a program without a stick, Home.qml, has more: its own head says what.)
 //   - In the large view a part of the ground can be left undrawn when the program says so
 //     ("hole"): the free ground between the text and the button. Nothing is drawn there at all,
 //     so that what the car has under an app's picture is seen; a line marks its edge.
@@ -39,6 +40,7 @@ Item {
 
     property var th: T.night
     property var d: read(ridgeData)
+    property int beat: 0 // goes up at every tick below: the page of a program without a stick counts by it (Home.qml)
     property string seen: ""
 
     // The line from the program, as an object that always has every name.
@@ -46,7 +48,8 @@ Item {
         var all = { version: "", shown: 0, state: 0, x: 0, y: 0, w: 0, h: 0, large: 0, hole: 0, have: 0, phase: 0, files: 0,
                     failed: 0, kb: 0, seconds: 0, wait: 0, held: 0, age: 0, stick: 0, current: "",
                     keep: 0, kbuild: 0, ksession: 0, kword: 0, kowner: 0, kphase: 0, ksize: 0, ktw: 0, kth: 0, kdown: 0, kcalls: 0,
-                    kfailed: 0, kpics: 0, kkeys: 0, klost: 0, kw: 0, kh: 0, khidden: 0, kring: 0, fdec: 0, fdrawn: 0, fout: 0, fshow: 0 };
+                    kfailed: 0, kpics: 0, kkeys: 0, klost: 0, kw: 0, kh: 0, khidden: 0, kring: 0, fdec: 0, fdrawn: 0, fout: 0, fshow: 0,
+                    home: 0, says: 0, sfull: 1, smap: 1, sended: 0, sdown: 0, sturn: 0, hwork: 0 };
         var got, key;
         try {
             got = JSON.parse(text);
@@ -216,14 +219,27 @@ Item {
         running: true
         repeat: true
         triggeredOnStart: true
-        onTriggered: console.log("RIDGE:tick")
+        onTriggered: {
+            root.beat = root.beat + 1;
+            console.log("RIDGE:tick");
+        }
     }
 
     Component.onCompleted: console.log("RIDGE:ready")
 
+    // From version 0.10: with no stick in the car the program shows its own page (Home.qml), and
+    // nothing of the picture below, which is the one for work that a stick asked for.
+    Home {
+        anchors.fill: parent
+        visible: root.d.home === 1
+        d: root.d
+        th: root.th
+        beat: root.beat
+    }
+
     Item {
         id: stage
-        visible: root.d.shown === 1 && root.d.w > 0 && root.d.h > 0
+        visible: root.d.home !== 1 && root.d.shown === 1 && root.d.w > 0 && root.d.h > 0
         x: root.d.x
         y: root.d.y
         width: root.d.w

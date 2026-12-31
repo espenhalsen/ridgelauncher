@@ -180,6 +180,7 @@ typedef void *(*Record1)(const void *self, void *out, uptr a);
 #define CAR_SLOT_LEAVE_PAGES 3 /* the car asks the app to leave the page group view */
 #define MESSAGES_KEPT 120      /* so many of Qt's own messages go to the log, and no more */
 #define AWAY_SAID_MS 30000u    /* while the stick is away the log says this often that the program is still here */
+#define HOME_SAID_MS 300000u   /* and this often when the program runs with no stick in the car at all (version 0.10) */
 
 static u64 app_room[8];   /* the application object: 8 bytes on the unit */
 static u64 view_room[32]; /* the view: 20 bytes on the unit */
@@ -195,7 +196,7 @@ static i32 tile_now, tile_coming;
 static CarLayout area;
 static int shown, did_owed, bridge_seen, healthy_told, quit_asked;
 static u32 did_owed_at, began_at, stick_seen_at, said[RT_CAR_SLOTS], messages;
-static char pushed[900], tile_main[96], tile_sub[160];
+static char pushed[1400], tile_main[96], tile_sub[160];
 static const FaceTold *told;
 static int large_begun, large_held_told;
 static u32 large_since, large_heard; /* when the large view began, and how often the QML has been heard from in it */
@@ -412,6 +413,227 @@ static const char *word_in(const char *line)
     return NULL;
 }
 
+/* ---- at home (from version 0.10): the page of a program that runs with no stick in the car ----
+ *
+ * The face of such a start is told so (FaceTold.home), and shows another picture: three pages in the car's large tile, of
+ * which the first says one sentence about where things stand (the design of version 0.10, section 5). Which sentence is
+ * settled here, so that the tile's two lines and the page never say two things:
+ *
+ *   SAYS_PAUSED       the program rests after two starts in a row that went wrong (home.c); its button starts it again
+ *   SAYS_OFF          both switches are off
+ *   SAYS_STICK        a stick with a folder RIDGE is in the car: it rules from the next start
+ *   SAYS_UNKNOWN_CAR  the car's phone program is another build than the one this program knows; nothing is changed. With
+ *                     `home.down` it is said in another way: something in the car was not as this program knows it after it
+ *                     had begun, or the display driver would not have its plane led; it does no more in this drive
+ *   SAYS_CABLE        the phone was connected before the program was up and was told the car's own size; or, with full height
+ *                     off, it is there and was not told of the second screen
+ *   SAYS_CONNECTED    a phone is connected
+ *   SAYS_MAP_NEXT     no phone; the second keeper's first step has not held yet, so the map comes from the connection after next
+ *   SAYS_CONNECT      no phone
+ *
+ * With full height off the keeper of the phone picture is not at work, and what is said comes from the second keeper's own
+ * words: whether a phone link is there at all, whether the phone has come to the second stream, whether the car is one this
+ * program knows (the second reader of 2026-12-31, finding D2: until then a phone was known only by its second stream, and a
+ * phone that was only counted, or that came before the program, stood under "Koble til telefonen").
+ *
+ * The large view by itself. In the versions before, the driver asked for the large view with a button. A program that is to
+ * give full height at every drive asks for it itself, with the same call and from the same state of the tile, and no more
+ * often than this: once for each phone that connects, and once for each time the tile becomes large from a smaller state
+ * (the driver opened it). Never after the car has asked the app to leave the large view: the driver went somewhere else,
+ * and a program that asked again at once would keep the driver from the car's own screens. The page's button asks then.
+ * And only at a tick of the picture's own, with every word of the car's about the tile answered and none coming: the button
+ * of the versions before could never be pressed from inside the car's own call, and the program does not ask from there
+ * either (the second reader of 2026-12-31, finding B3). */
+enum { SAYS_CONNECT, SAYS_MAP_NEXT, SAYS_CABLE, SAYS_OFF, SAYS_PAUSED, SAYS_UNKNOWN_CAR, SAYS_CONNECTED, SAYS_STICK };
+static struct {
+    Settings set;
+    u32 set_at;       /* when the settings were last read; nought: read them at the next look */
+    int state;        /* HOME_GO, or HOME_PAUSED when the program rests */
+    int says;
+    int armed;        /* the program itself may ask for the large view */
+    u32 session;      /* the phone program's word about the session at the last look */
+    i32 tile;         /* the tile's state at the last look */
+    u32 work;         /* what the working copy says of itself (Status.home), while its record is fresh */
+    u32 keeper_at;    /* when the keeper of the phone picture was last heard from; nought: never */
+    u32 second_count, second_at;
+    int second_there; /* a second keeper is alive, and `second` is where it stands */
+    u32 stream;       /* its second stream: 0 not up; 1 a port was told; 2 the phone has connected to it */
+    int counted;      /* its first step has held: the next phone is told of the second screen */
+    int second_down;  /* it stood down, or the display driver's plane is left alone by its start */
+    int second_unknown; /* the car's phone program or its library is not the build this program knows: nothing was written */
+    int second_phone; /* a phone link is there, by the second keeper's own look */
+    u32 untold_at;    /* since when a phone has been there with no second stream told; nought: not so */
+    int down;         /* SAYS_UNKNOWN_CAR is said in its second way */
+    int set_read;     /* the settings were read once: a look at which they cannot be read keeps what was read */
+    int leave;        /* the phone has gone while the large view is up: the view is to be left at the next calm tick */
+    u32 turns;        /* how many turns of a switch the page has sent and this program has dealt with */
+} home;
+static int at_a_tick; /* refresh was called for a tick of the picture's own, and not from inside a call of the car's */
+static int in_a_car_word; /* how deep this program stands inside words of the car's (car_says): nought when the car is saying nothing */
+static u32 tile_coming_at; /* when the car last said that the tile will change */
+static u32 large_asked_at; /* when the car was last asked for the large view, or asked to take it back */
+#define TILE_COMING_MS 3000u /* a "will change" this old with no "has changed" after it is waited for no longer */
+
+/* Would the car be asked now, if this program asked for the large view or asked to leave it? Not within a moment of the last
+ * asking (large_view_asked says why). */
+static int large_view_can_ask(void)
+{
+    return !large_asked_at || os_ticks() - large_asked_at >= 1500;
+}
+
+static int large_offered(void);
+static void large_view_asked(int show);
+
+static void home_looked_after(const Status *s, int have, u32 age)
+{
+    u32 now = os_ticks(), session = 1, told_height = 0, stage = 0;
+    int have_keeper = 0, build = 0, down = 0;
+    if (told->home_look) told->home_look();
+    home.state = told->home_state ? told->home_state() : HOME_GO;
+    if (!home.set_at || now - home.set_at >= 1000) {
+        Settings read;
+        if (settings_read(&read) || !home.set_read) { /* (one look at which no file can be read is not "both on": finding C2) */
+            home.set = read;
+            home.set_read = 1;
+        }
+        home.set_at = now ? now : 1;
+    }
+    home.work = have && s->home && age < STALE_S ? s->home : 0;
+#if RIDGE_CE
+    {
+        PhoneStatus k;
+        SecondMeeting *m = second_meeting(0);
+        have_keeper = phone_face_hears(&k);
+        /* Inside a call and its waits the keeper's count stands still for several seconds (phone.c says so where the ring's
+         * reader asks): what it last said holds for ten, so that a keeper that is busy is not taken for a phone that has gone. */
+        if (have_keeper) home.keeper_at = now ? now : 1;
+        else if (home.keeper_at && now - home.keeper_at < 10000 && k.stage) have_keeper = 1;
+        if (have_keeper) {
+            session = k.session ? k.session : 1;
+            told_height = k.told_height;
+            stage = k.stage;
+            build = k.build;
+            down = k.stood_down;
+        }
+        /* The second keeper says where it stands in its own meeting place, where there is one; one whose count has stood still
+         * for five seconds is gone. */
+        if (m) {
+            u32 count = m->keeper_count;
+            if (count != home.second_count || !home.second_at) {
+                home.second_count = count;
+                home.second_at = now ? now : 1;
+            }
+            home.second_there = count != 0 && now - home.second_at < 5000;
+            home.counted = m->status.reached >= SECOND_COUNTS;
+            home.stream = m->status.stream;
+            home.second_down = m->status.stood_down || m->status.plane == 2;
+            home.second_unknown = m->status.unknown;
+            home.second_phone = m->status.phone;
+        } else {
+            home.second_there = 0;
+        }
+        if (!home.second_there) home.stream = 0, home.second_down = home.second_unknown = home.second_phone = 0;
+        /* A phone that is there and is told of the second screen has its stream told within a moment. One that has stood
+         * for five seconds with none told was not: it came before the program, or it was the first one, which is only counted. */
+        if (home.second_there && home.second_phone && !home.stream) {
+            if (!home.untold_at) home.untold_at = now ? now : 1;
+        } else {
+            home.untold_at = 0;
+        }
+    }
+#endif
+    {
+        int map_alone = !home.set.full && home.set.map && home.second_there;
+        int untold = map_alone && home.untold_at && now - home.untold_at >= 5000;
+        home.down = 0;
+        if (home.state != HOME_GO) home.says = SAYS_PAUSED;
+        else if (!home.set.full && !home.set.map) home.says = SAYS_OFF;
+        else if (path_stick[0]) home.says = SAYS_STICK;
+        else if ((have_keeper && build < 0) || (map_alone && home.second_unknown)) home.says = SAYS_UNKNOWN_CAR;
+        else if (map_alone && home.second_down) home.says = SAYS_UNKNOWN_CAR, home.down = 1;
+        else if (have_keeper && home.set.full && session >= 2 && told_height > 0 && told_height <= 480) home.says = SAYS_CABLE;
+        else if (untold) home.says = SAYS_CABLE;
+        else if ((have_keeper && session >= 2) || (map_alone && home.stream >= 1)) home.says = SAYS_CONNECTED;
+        else if (home.set.map && home.second_there && !home.counted) home.says = SAYS_MAP_NEXT;
+        else home.says = SAYS_CONNECT;
+    }
+    /* The large view, asked for by the program itself. */
+    if (home.session < 2 && session >= 2) home.armed = 1; /* a phone begins to connect */
+    if (tile_now == TILE_MAXIMISED && home.tile != TILE_MAXIMISED && home.tile != TILE_PAGES) home.armed = 1; /* the driver opened the tile */
+    if (session < 2) home.armed = 0;
+    /* The phone has gone while the large view is up: the view is left, as its own button leaves it, and the page stands in
+     * the tile again (the design of version 0.10, section 5). Noted here, and done at the next calm tick. */
+    if (home.session >= 2 && session < 2 && shown && tile_now == TILE_PAGES) home.leave = 1;
+    if (session >= 2 || !shown || tile_now != TILE_PAGES) home.leave = 0;
+    home.session = session;
+    home.tile = tile_now;
+    /* The car is in the middle of a word about the tile: nothing is asked of it now. (A "will change" that no "has changed"
+     * has followed for three seconds is waited for no longer; the car's order of these words is not always the same. And
+     * a word of the car's that arrives while this program is inside one of its own calls to the car is a word as well: the
+     * third reader of 2026-12-31, findings 5a and 5c.) */
+    if (!at_a_tick || in_a_car_word || did_owed || (tile_coming && now - tile_coming_at < TILE_COMING_MS)) return;
+    /* What is wanted stays wanted until the car can be asked (the same reader, 5b: an asking within a moment of the one
+     * before is not made, and the wish was dropped with it). */
+    if (home.leave) {
+        if (!large_view_can_ask()) return;
+        home.leave = 0;
+        log_line("face: the phone has gone: the car is asked to take the large view back");
+        large_view_asked(0);
+        return;
+    }
+    if (home.armed && home.state == HOME_GO && home.set.full && have_keeper && stage >= 5 && !down && session >= 2 && told_height > 480 &&
+        large_offered() && large_view_can_ask()) {
+        home.armed = 0;
+        /* (The words of these lines keep clear of one word, which is the name of a function this program must not have: a test
+         * counts how often it stands in the program.) */
+        log_line("face: a phone that was told the large size is %s and the tile is large: the program asks for the large view itself",
+                 session >= 4 ? "there" : "coming");
+        large_view_asked(1);
+    }
+}
+
+/* A word of the page's own: a switch that the driver turned (fullon, fulloff, mapon, mapoff: small letters and nothing else, since
+ * every word of the picture's is cut at the first sign that is none), or the button of a program that rests (again). */
+static void home_word(const char *word)
+{
+    int which = starts(word, "full") ? 0 : starts(word, "map") ? 1 : -1;
+    if (which >= 0) {
+        const char *turned = word + (which ? 3 : 4);
+        int on = starts(turned, "on") && !turned[2], off = starts(turned, "off") && !turned[3];
+        if ((on || off) && told->home_setting) {
+            told->home_setting(which, on);
+            home.set_at = 0; /* read anew at the next look, which follows at once */
+            /* The page holds the switch as the driver set it until it hears this count move; from then on it shows what the
+             * program says, which is what was written, or what stood before where it could not be written (finding C1). */
+            home.turns++;
+        }
+    } else if (starts(word, "again") && told->home_start_again) {
+        told->home_start_again();
+    }
+}
+
+/* The tile's two lines at home: the page's own sentence, short. */
+static void home_lines_for_the_tile(char *main_line, i32 main_cap, char *sub, i32 sub_cap)
+{
+    static const char *const first[] = {
+        "Koble til telefonen", "Koble til telefonen", "Ta kabelen ut og inn", "Ridge er slått av", "Ridge er satt på pause",
+        "Ridge kjenner ikke bilen", "Tilkoblet", "Minnepinnen står i",
+    };
+    const char *second = "";
+    switch (home.says) {
+    case SAYS_CONNECT:
+    case SAYS_MAP_NEXT: second = home.set.full ? "CarPlay åpnes i full høyde" : "Kartet kommer bak rattet"; break;
+    case SAYS_CABLE: second = home.set.full ? "Telefonen kom før Ridge var klar" : "Så kommer kartet bak rattet"; break;
+    case SAYS_OFF: second = "Slå på i innstillingene"; break;
+    case SAYS_PAUSED: second = "Åpne Ridge for å starte igjen"; break;
+    case SAYS_UNKNOWN_CAR: second = home.down ? "Ridge gjør ikke mer på denne turen" : "Ingenting er endret"; break;
+    case SAYS_CONNECTED: second = home.set.full ? "Åpne Ridge for CarPlay i full høyde" : "Kartet står bak rattet"; break;
+    default: second = "Ta den ut for å bruke Ridge"; break;
+    }
+    fmt(main_line, main_cap, "%s", home.says == SAYS_UNKNOWN_CAR && home.down ? "Ridge venter til neste tur" : first[home.says]);
+    fmt(sub, sub_cap, "%s", second);
+}
+
 /* ---- telling the QML ---- */
 
 /* The large view is offered when the stick asks for it, the car's library has the two calls for
@@ -457,6 +679,10 @@ static i32 line_for_the_picture(char *out, i32 cap, const Status *s, int have, u
                      k.calls_failed, k.pictures, k.keys, k.lost, k.width, k.height, k.hidden, k.ring, face_decoded, face_drawn, parts_left_out(), frame_has_picture ? 1 : 0);
     }
 #endif
+    /* From version 0.10: the page of a program without a stick, and what it says (home_looked_after). */
+    if (told && told->home)
+        n += fmt(out + n, cap - n, ",\"home\":1,\"says\":%d,\"sdown\":%d,\"sfull\":%d,\"smap\":%d,\"sended\":%d,\"sturn\":%u,\"hwork\":%u",
+                 home.says, home.down, home.set.full ? 1 : 0, home.set.map ? 1 : 0, home.set.map_ended == 1 ? 1 : 0, home.turns, home.work);
     return n + fmt(out + n, cap - n, "}");
 }
 
@@ -534,7 +760,7 @@ static void hand_to_the_tile(const char *main_line, const char *sub)
 /* Read where the work stands and hand on what has changed: to the picture, and to the tile. */
 static void refresh(void)
 {
-    static char line[900], main_line[96], sub[160];
+    static char line[1400], main_line[96], sub[160];
     Status s;
     u32 now = os_ticks(), age = 0;
     int have;
@@ -544,6 +770,21 @@ static void refresh(void)
         int there;
         stick_seen_at = now ? now : 1;
         there = paths_find_stick();
+        if (told && told->home) {
+            /* At home no stick is waited for (version 0.10): the log says every five minutes that the face lives, and when a
+             * stick with a folder RIDGE comes or goes. */
+            static int stick_there;
+            static u32 lives_said;
+            if (there != stick_there) {
+                stick_there = there;
+                log_line(there ? "face: a stick with a folder RIDGE is in the car: it rules from the next start" : "face: the stick is gone again");
+            }
+            if (!lives_said) lives_said = now ? now : 1;
+            if (now - lives_said >= (face_away_said_ms ? face_away_said_ms : HOME_SAID_MS)) {
+                lives_said = now;
+                log_line("face: still here, %u s after the event loop began; the tile is in state %d", began_at ? (now - began_at) / 1000 : 0, tile_now);
+            }
+        } else
         /* Said once each way, and every half minute while it is away: with those lines the log
          * tells how long the program lived through a phone session, whatever ended it. */
         if (!there && !away) {
@@ -582,12 +823,14 @@ static void refresh(void)
      * later than `now`, and their difference without a sign would be seven weeks, which the picture would show for a moment as
      * work that does not answer. */
     if (have) age = (i32)(now - s.ticks) < 0 ? 0 : (now - s.ticks) / 1000;
+    if (told && told->home) home_looked_after(&s, have, age);
     line_for_the_picture(line, (i32)sizeof line, &s, have, age);
     if (memcmp(line, pushed, (uptr)str_len(line) + 1) != 0) {
         memcpy(pushed, line, (uptr)str_len(line) + 1);
         hand_to_the_picture(line);
     }
-    lines_for_the_tile(&s, have, age, main_line, (i32)sizeof main_line, sub, (i32)sizeof sub);
+    if (told && told->home) home_lines_for_the_tile(main_line, (i32)sizeof main_line, sub, (i32)sizeof sub);
+    else lines_for_the_tile(&s, have, age, main_line, (i32)sizeof main_line, sub, (i32)sizeof sub);
     if (memcmp(main_line, tile_main, (uptr)str_len(main_line) + 1) != 0 || memcmp(sub, tile_sub, (uptr)str_len(sub) + 1) != 0) {
         memcpy(tile_main, main_line, (uptr)str_len(main_line) + 1);
         memcpy(tile_sub, sub, (uptr)str_len(sub) + 1);
@@ -693,7 +936,13 @@ static void will_change(void)
     i32 answer = 1, took;
     int hide = 0;
     read_area(&next);
-    if (tile_coming && tile_coming != tile_now) tile_now = tile_coming; /* no "has changed" came for the last one */
+    /* No "has changed" came for the last one: the state it named is where the tile is taken to be. Not when this word names
+     * that same state again: the car says "will change" twice for one change at some starts by a touch (0 to 3, and 0 to 3
+     * once more), and the change is still from where it began. Taken as done, the first word made every such start read
+     * "from 3 to 3", for which nothing is shown (the fifth reader of 2026-12-31, finding 5: this is the root of it, for
+     * every state and not only the large tile). */
+    /* (A word that names the pending state again long after it is a new word, and the first is taken as done after all.) */
+    if (tile_coming && tile_coming != tile_now && (next.state != tile_coming || os_ticks() - tile_coming_at >= TILE_COMING_MS)) tile_now = tile_coming;
     log_line("face: the tile will change from %d to %d; area (%d,%d) %d x %d, second point (%d,%d)", tile_now, next.state, next.x,
              next.y, next.w, next.h, next.x2, next.y2);
     if (next.state <= TILE_UNKNOWN || next.state > TILE_ENDING) {
@@ -703,7 +952,9 @@ static void will_change(void)
     /* On the way out of the large view the picture is taken away before the car is answered. The view's own colour is
      * black again before that: a view that is see-through with nothing drawn in it would be see-through all over. */
     if (tile_now == TILE_PAGES && next.state != TILE_PAGES) hole_set(0);
-    if (tile_now == TILE_MAXIMISED) {
+    if (tile_now == TILE_MAXIMISED && next.state != TILE_MAXIMISED) {
+        /* (Not from the large tile to the large tile: the car's own app does nothing at that word, and a picture that was taken
+         * away for it was not shown again at the "has changed" that followed. The car says it at some starts by a touch.) */
         hide = 1;
         if (next.state == TILE_MINIMISED || next.state == TILE_DEFAULT || next.state == TILE_PAGES || next.state == TILE_ENDING) answer = 0;
     } else if (tile_now == TILE_FULL && next.state == TILE_MAXIMISED) {
@@ -717,6 +968,7 @@ static void will_change(void)
         refresh();
     }
     tile_coming = next.state;
+    tile_coming_at = os_ticks();
     took = ((Answer1)found[F_CAR_WILL_DONE])(car, (uptr)answer) & 0xFF;
     log_line("face: answered \"will change\" with %d; the car %s", answer, took ? "took it" : "did not take it");
 }
@@ -758,7 +1010,8 @@ static void has_changed(void)
                  area.h);
     }
     /* Into the large tile from anywhere, or on from it to the full screen or the page group view:
-     * the app shows its content there, and answers once that is drawn. */
+     * the app shows its content there, and answers once that is drawn. (At a start by a touch the car's "will change" may
+     * come twice; will_change says what is made of that, so that the state before is the one the change began in.) */
     shows = next.state == TILE_MAXIMISED ? before != TILE_MAXIMISED
                                          : before == TILE_MAXIMISED && (next.state == TILE_FULL || next.state == TILE_PAGES);
     if (shows) {
@@ -794,6 +1047,7 @@ static void leave_the_large_view(void)
 {
     i32 took;
     log_line("face: the car asks the app to leave the page group view (the tile is in state %d)", tile_now);
+    home.armed = 0; /* at home: the driver went somewhere else, and the program does not ask for the large view again by itself */
     if (!pages_found[PAGES_LEFT]) {
         log_line("face: the car's library has no call to answer that with: nothing is answered");
         return;
@@ -811,10 +1065,9 @@ static void leave_the_large_view(void)
  * leaves it. Each is done only from the state the car's own apps do it from. */
 static void large_view_asked(int show)
 {
-    static u32 asked_at;
     u32 now = os_ticks();
     i32 took;
-    if (asked_at && now - asked_at < 1500) {
+    if (!large_view_can_ask()) {
         log_line("face: the picture asks again within a moment: nothing more is asked");
         return;
     }
@@ -824,7 +1077,7 @@ static void large_view_asked(int show)
             return;
         }
         log_line("face: asking the car to leave the page group view");
-        asked_at = now ? now : 1;
+        large_asked_at = now ? now : 1;
         took = ((Answer1)pages_found[PAGES_ASK])(car, 0) & 0xFF;
         log_line("face: the car %s", took ? "took it" : "did not take it");
         return;
@@ -838,7 +1091,7 @@ static void large_view_asked(int show)
         if (told->large_began) told->large_began();
     }
     log_line("face: asking the car for the page group view, as the car's own apps do from a button in the large tile");
-    asked_at = now ? now : 1;
+    large_asked_at = now ? now : 1;
     took = ((Answer1)pages_found[PAGES_ASK])(car, 1) & 0xFF;
     log_line("face: the car %s", took ? "took it" : "did not take it");
 }
@@ -856,9 +1109,11 @@ static u32 car_says(i32 slot, void *self, u32 a, u32 b)
     if (slot < 0 || slot >= RT_CAR_SLOTS) return 0;
     if (said[slot]++ < 8 && slot != CAR_SLOT_WILL && slot != CAR_SLOT_DID) log_line("face: the car says: %s (%u, %u)", said_name[slot], a, b);
     if (!car || !ready()) return 0;
+    in_a_car_word++;
     if (slot == CAR_SLOT_WILL) will_change();
     if (slot == CAR_SLOT_DID) has_changed();
     if (slot == CAR_SLOT_LEAVE_PAGES) leave_the_large_view();
+    in_a_car_word--;
     return slot == 0 ? (u32)(uptr)self : 0;
 }
 
@@ -919,10 +1174,18 @@ static void word_from_the_picture(const char *word)
     }
     if (starts(word, "large")) large_view_asked(1);
     if (starts(word, "close")) large_view_asked(0);
+    if (told && told->home && (starts(word, "full") || starts(word, "map") || starts(word, "again"))) {
+        home_word(word); /* a switch of the page, or the button of a program that rests (from version 0.10) */
+        refresh();
+    }
 #if RIDGE_CE
     if (starts(word, "press")) phone_face_pressed(); /* a press began in the phone picture: the keeper hands it on (phone.c) */
 #endif
-    if (starts(word, "tick") || starts(word, "ready")) refresh();
+    if (starts(word, "tick") || starts(word, "ready")) {
+        at_a_tick = 1;
+        refresh();
+        at_a_tick = 0;
+    }
     /* Counted from the moment Qt's event loop is entered, and not before. The picture's first word
      * comes while its file is being loaded, before the view is shown: in test T-0013 the clock
      * stood at nought then, and the face was called whole 4.7 s after the touch, before the car
@@ -1085,7 +1348,12 @@ int face_run(const wch *handed, const FaceTold *about)
     }
     if (!find_everything()) return 0;
     log_line("face: the five libraries are loaded and have the %d functions", F_COUNT);
-    if (told && told->large)
+    if (told && told->home)
+        log_line(pages_found[PAGES_ASK] && pages_found[PAGES_LEFT]
+                     ? "face: at home: the large view is asked for by the program itself when a phone that was told the large size comes, and by the "
+                       "page's button"
+                     : "face: at home, and the car's library lacks a call for the large view: the phone's picture stays in the car's own window");
+    else if (told && told->large)
         log_line(pages_found[PAGES_ASK] && pages_found[PAGES_LEFT]
                      ? "face: the stick asks for the large view: it is offered once the picture has come up whole"
                      : "face: the stick asks for the large view, and the car's library lacks a call for it: it is not offered");

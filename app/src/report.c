@@ -87,13 +87,22 @@ static u32 module_list_errors; /* how many refusals have been written to the log
 
 i32 module_list(u32 process_id, int (*each)(const MODULE_ENTRY *module, void *argument), void *argument)
 {
-    static MODULE_ENTRY e; /* large, and only one thread lists modules */
+    /* Large, and kept off the stack: so one entry for the whole program, and ONE THREAD AT A TIME lists into it. Until version
+     * 0.10 nothing saw to that, and three threads list: the keeper of the phone picture, the second keeper and the plan. Two at
+     * the same moment, and one thread's test of a name was followed by the base and size the other's call had just written:
+     * for the second keeper a false "the phone link's library is not as this program knows it", which is final for that phone
+     * program (the reader of 2026-12-31, finding 4). The two keepers list at the same moment exactly when both have just found
+     * a new phone program, and a program that runs without a stick begins both in the same second. */
+    static MODULE_ENTRY e;
+    static volatile i32 listing;
     HANDLE snapshot;
     i32 n = 0;
     u32 turns = 0;
     if (!os.CreateToolhelp32Snapshot || !os.Module32First || !os.Module32Next) return -1;
+    while (__sync_lock_test_and_set(&listing, 1)) os_sleep(1);
     snapshot = os.CreateToolhelp32Snapshot(SNAP_MODULES | SNAP_EXTRA, process_id);
     if (snapshot == BAD_HANDLE || !snapshot) { /* the list cannot be had, which is not the same as an empty one */
+        __sync_lock_release(&listing);
         if (module_list_errors++ < 12) log_line("report: the list of libraries of %08x could not be had: error %u", process_id, os.GetLastError ? os.GetLastError() : 0);
         return -1;
     }
@@ -107,6 +116,7 @@ i32 module_list(u32 process_id, int (*each)(const MODULE_ENTRY *module, void *ar
         } while (++turns < 8192 && os.Module32Next(snapshot, &e));
     }
     if (os.CloseSnapshot) os.CloseSnapshot(snapshot);
+    __sync_lock_release(&listing);
     return n;
 }
 

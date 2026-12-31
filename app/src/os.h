@@ -14,8 +14,8 @@ typedef void *HANDLE;
 #define PATH_CAP 260
 
 typedef struct { u32 low, high; } FILETIME;
-#define RIDGE_VERSION "0.9.0"
-#define RIDGE_VERSION_W L"0.9.0"
+#define RIDGE_VERSION "0.10.0"
+#define RIDGE_VERSION_W L"0.10.0"
 
 typedef struct { u16 year, month, weekday, day, hour, minute, second, ms; } SYSTEMTIME;
 typedef struct { HANDLE process, thread; u32 process_id, thread_id; } PROCESS_INFO; /* what starting a program gives back */
@@ -261,6 +261,10 @@ void log_keeps_a_copy(void);
 /* Everything logged so far is the start of the run. A log file opened later begins with
  * those lines, so that each output folder tells the whole story on its own. */
 void log_keep_start(void);
+/* From version 0.10: the file the log has, or gets next, takes so many bytes of lines and no more (nought: as many as come). A program that runs at
+ * every drive without a stick writes its log into the unit's own storage, and must not be able to fill it. The line about
+ * a fault of this program's own is written whatever the file has taken. */
+void log_bound(u32 bytes);
 
 /* ---- memory ---- */
 
@@ -315,6 +319,17 @@ int hold_contains(const wch *path);                  /* strictly below the hold,
 void hold_measure(u64 *bytes, u32 *files);           /* what lies in the hold now */
 int hold_remove_file(const wch *path);               /* only below the hold; 1 when it is gone */
 int hold_remove_folder(const wch *path);             /* the same for a folder, which must be empty */
+/* From version 0.10: the logs of runs without a stick are the one thing in the hold that is removed without having been
+ * brought out to a stick. Only folders that hold the file `marker` are counted and removed: the newest `folders_most` are
+ * kept, and of those as many of the newest as hold `bytes_most` in all; the oldest go first. The number removed. */
+u32 hold_trim(const wch *marker, u32 folders_most, u32 bytes_most);
+
+/* From version 0.10: small records of the program's own in its data folder, for a program that runs without a stick
+ * (home.c). Each is one small file of text, made anew, whole, at every writing. */
+HANDLE data_create(const wch *name);                 /* <data folder>\NAME made anew, the folder with it; BAD_HANDLE when it cannot be */
+i32 data_load(const wch *name, char *buffer, i32 cap); /* its content, zero terminated; -1 when it is not there */
+int data_there(const wch *name);
+u32 os_clock(void);                                  /* the unit's own clock, in seconds since the year 2000 began; nought when it cannot be asked or is not set */
 
 /* The word about the work: one small file, status.txt, in the program's data folder. It is the one
  * thing besides the hold that the program writes in the unit, and it is how the program that does

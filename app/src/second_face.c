@@ -37,21 +37,28 @@
  *     any of them ends this face, and the next face leaves the whole of this file out until a plan begins the second keeper
  *     anew; the first picture's parts are not marked for it.
  *
- *  5. WHAT IS SHOWN WHEN NOTHING IS DECODED. Until the first picture of a stream has been decoded a card of this program's
- *     own is drawn, for a minute at most, and for a quarter of a minute at least (in this version, which is for
- *     measuring): a border, a grid of 32 points, and a square in each corner, red at the upper left, green at the upper
- *     right, blue at the lower left, white at the lower right. A photograph of the driver display then says which part of
- *     the picture shows there and in which order the colours lie. After that minute the plane is the car's again.
+ *  5. THE MARK COMES FIRST (from version 0.10; the design of that version, section 7). When a phone's second stream is there,
+ *     this program's mark fades in on black, in the middle of what the driver display shows of the picture (the owner's
+ *     photographs of test T-0022: row 228), stands, and fades out while the phone's first picture fades in under it: 400 ms,
+ *     2,000 ms and 400 ms, the design system's times, a step every 33 ms on the design system's curve. Once for each stream;
+ *     a stream that was gone for less than three seconds is the same stream. When nothing has been decoded by the end of
+ *     its standing, the mark stands for ten seconds more at most, then fades out, and the plane is the car's again. (Version
+ *     0.9.0 drew a card for measuring in its place: a photograph of it said which part of the picture shows.)
  *
  *  6. NOTHING OLD IS LEFT SHOWING. The second keeper leads the driver display's plane to what this file says is its newest
- *     picture, so what it says is taken away as soon as it is no longer true: when the stream has gone, when the decoder is
- *     let go, when the second keeper is gone, and when pictures go on coming for five seconds and none of them is drawn.
- *     Only one thread says it while the part runs (the one that draws); and nothing a face said is left standing when it
- *     begins or when it ends. */
+ *     picture, so what it says is taken away when it is no longer true: when the decoder is let go, when pictures go on
+ *     coming for five seconds and none of them is drawn, and when the stream or the second keeper has gone. In that last
+ *     case what is shown first goes out, a step darker every 33 ms for 300 ms (the second keeper waits that long before it
+ *     leads the plane back, second.c), and then BOTH PICTURES OF MEMORY ARE FILLED BLACK: a second keeper that is gone leads
+ *     nobody back, and whatever is still led to this program's memory then shows nothing, not the last map (the reader of
+ *     2026-12-31, finding 1). So they are at the face's end. Only one thread says what is shown while the part runs (the one
+ *     that draws); and nothing a face said is left standing when it begins or when it ends. */
 #include "jobs.h"
 #include "phone.h"
 #include "second.h"
 #include "inside/piece.h"
+#include "mark.h"   /* the mark's rectangles on its own square of MARK_SIDE points; made by app/build.py from design/brand */
+#include "tokens.h" /* the design system's times and colours; made by app/build.py from its tokens */
 
 #if RIDGE_CE
 
@@ -76,9 +83,20 @@ typedef u32 (*Where)(void *surface);
 #define FIRST_STALLS 90u      /* rule 2: so many pictures come for the first picture with none handed back */
 #define RING_IN_FLIGHT (MESSAGE_MOST + PIECE_RING_HEAD + 8u) /* what the second keeper may be writing beyond the count it last said */
 
-u32 second_face_card_ms = 60000u;       /* rule 5: how long the card stands at most (a test on a PC makes it shorter) */
-u32 second_face_card_least_ms = 15000u; /* and at least, when a picture is decoded sooner: long enough to be photographed */
+/* Rule 5: the mark's times (a test on a PC makes them shorter). */
+u32 second_face_mark_in_ms = TOK_DUR_MARK_IN_MS;       /* it fades in */
+u32 second_face_mark_hold_ms = TOK_DUR_MARK_HOLD_MS;   /* it stands */
+u32 second_face_mark_out_ms = TOK_DUR_MARK_OUT_MS;     /* it fades out, and the phone's picture in under it */
+u32 second_face_mark_leave_ms = TOK_DUR_MARK_LEAVE_MS; /* rule 6: what is shown goes out when the stream has gone */
+u32 second_face_mark_wait_ms = 10000u;                 /* how much longer it stands when nothing is decoded */
 u32 second_face_show_after_ms = 2000u;  /* rule 3: the graphics library is not asked in the face's first moments */
+#define MARK_STEP_MS 33u     /* a new picture this often while something fades */
+#define STREAM_SAME_MS 3000u /* a stream that was gone for less than this is the same stream: no mark for it */
+#define MARK_LEFT ((ACROSS - MARK_SIDE) / 2u) /* its middle at 320 across */
+#define MARK_MIDDLE_ROW 228u                  /* and at the middle row of what the driver display shows (test T-0022, the photographs) */
+#define MARK_TOP (MARK_MIDDLE_ROW - MARK_SIDE / 2u)
+enum { MARK_NOT_BEGUN, MARK_COMES, MARK_STANDS, MARK_GIVES_WAY, MARK_GOES, MARK_OVER }; /* the mark's course for one stream */
+enum { SHOWS_NOTHING, SHOWS_MARK, SHOWS_PICTURE };                                      /* what the copying thread shows now */
 
 static struct {
     volatile int running, stop, reading, copying;
@@ -111,9 +129,17 @@ static struct {
     u32 *pixels[2];
     u32 where[2];
     /* what is shown (the copying thread) */
-    u32 front, number, drawn, drawn_at, card_at, cleared_then;
-    int card;                /* 0: not shown for this stream; 1: showing; 2: over */
-    int stream_seen, pictures_drawn, shown, stale_said, cleared[2];
+    u32 front, number, drawn, drawn_at, cleared_then;
+    int mark;                /* rule 5: where the mark's course stands for this stream (MARK_NOT_BEGUN and the rest) */
+    u32 mark_at;             /* when the present part of that course began */
+    u32 step_at;             /* when the last step of a fade was drawn */
+    u32 mark_shade;          /* how bright the mark stands in what is shown, 0 to 256 */
+    int showing;             /* SHOWS_NOTHING, SHOWS_MARK or SHOWS_PICTURE */
+    u32 gone_at;             /* since when there has been no stream; nought: there is one */
+    u32 leave_at, leave_from; /* rule 6: what is shown goes out: since when, and from how bright */
+    int darkened;            /* it has begun to go out, or has gone: a stream that comes back has what it shows drawn anew */
+    int stream_seen, pictures_drawn, shown, stale_said;
+    int cleared[2];          /* each picture of memory: 0 unknown; 1 black outside the phone's picture; 2 black outside the mark's square */
 } two;
 
 /* ---- the pictures of memory (rule 3) ---- */
@@ -187,46 +213,96 @@ static void fill(u32 *pixels, u32 x, u32 y, u32 wide, u32 high, u32 colour)
         for (i = x; i < x + wide && i < ACROSS; i++) pixels[k * ACROSS + i] = colour;
 }
 
-/* Rule 5: the card. */
-static void card_draw(u32 *pixels)
+/* A colour at so much of its brightness, 0 to 256. */
+static u32 shaded(u32 colour, u32 shade)
 {
-    u32 i;
-    fill(pixels, 0, 0, ACROSS, DOWN, 0xFF000000u);
-    for (i = 0; i < ACROSS; i += 32) fill(pixels, i, 0, i % 160 ? 1 : 3, DOWN, 0xFF606060u);
-    for (i = 0; i < DOWN; i += 32) fill(pixels, 0, i, ACROSS, i % 160 ? 1 : 3, 0xFF606060u);
-    fill(pixels, 0, 0, ACROSS, 2, 0xFFFFFFFFu);
-    fill(pixels, 0, DOWN - 2, ACROSS, 2, 0xFFFFFFFFu);
-    fill(pixels, 0, 0, 2, DOWN, 0xFFFFFFFFu);
-    fill(pixels, ACROSS - 2, 0, 2, DOWN, 0xFFFFFFFFu);
-    fill(pixels, ACROSS / 2 - 24, DOWN / 2 - 1, 48, 3, 0xFFFFFFFFu); /* the middle */
-    fill(pixels, ACROSS / 2 - 1, DOWN / 2 - 24, 3, 48, 0xFFFFFFFFu);
-    fill(pixels, 2, 2, 30, 30, 0xFFFF0000u);                 /* red: the upper left */
-    fill(pixels, ACROSS - 32, 2, 30, 30, 0xFF00FF00u);       /* green: the upper right */
-    fill(pixels, 2, DOWN - 32, 30, 30, 0xFF0000FFu);         /* blue: the lower left */
-    fill(pixels, ACROSS - 32, DOWN - 32, 30, 30, 0xFFFFFFFFu); /* white: the lower right */
+    u32 r = ((colour >> 16 & 0xFFu) * shade) >> 8, g = ((colour >> 8 & 0xFFu) * shade) >> 8, b = ((colour & 0xFFu) * shade) >> 8;
+    return 0xFF000000u | r << 16 | g << 8 | b;
 }
 
-/* A decoded picture, brightness and then pairs of colour, drawn into that picture of memory: each point's colour by the
- * published numbers for such pictures, in whole numbers. A picture lower than the plane begins TOP rows down. */
-static void picture_draw_into(u32 *pixels, const u8 *picture, u32 width, u32 height, int clear)
+/* How far a fade has come after `since` of `whole` milliseconds, 0 to 256, on the design system's curve for a fade (its
+ * "ease-standard": quick at first and slow at the end; in whole numbers t(2 - t), the curve the design system's four numbers draw). */
+static u32 eased(u32 since, u32 whole)
+{
+    u32 t;
+    if (!whole || since >= whole) return 256;
+    t = since * 1024u / whole;
+    return (t * (2048u - t)) >> 12;
+}
+
+/* Rule 5: the mark alone, at so much of its brightness, on its own square of black. What lies outside that square is the
+ * caller's to have made black. */
+static void mark_draw(u32 *pixels, u32 shade)
+{
+    u32 colour = shaded(TOK_NIGHT_INK, shade), i;
+    fill(pixels, MARK_LEFT, MARK_TOP, MARK_SIDE, MARK_SIDE, 0xFF000000u);
+    for (i = 0; i < countof(mark_rects); i++)
+        fill(pixels, MARK_LEFT + (u32)mark_rects[i][0], MARK_TOP + (u32)mark_rects[i][1], (u32)(mark_rects[i][2] - mark_rects[i][0]),
+             (u32)(mark_rects[i][3] - mark_rects[i][1]), colour);
+}
+
+/* One point of a decoded picture as a colour: its brightness and its pair of colour bytes, by the published numbers for such
+ * pictures, in whole numbers; at so much of its brightness, 0 to 256. */
+static u32 point_colour(i32 light, i32 first, i32 second, u32 shade)
+{
+    i32 c = 298 * (light - 16) + 128, d = first - 128, e = second - 128;
+    i32 r = (c + 409 * e) >> 8, g = (c - 100 * d - 208 * e) >> 8, b = (c + 516 * d) >> 8;
+    if (r < 0) r = 0;
+    if (r > 255) r = 255;
+    if (g < 0) g = 0;
+    if (g > 255) g = 255;
+    if (b < 0) b = 0;
+    if (b > 255) b = 255;
+    if (shade < 256u) {
+        r = (i32)(((u32)r * shade) >> 8);
+        g = (i32)(((u32)g * shade) >> 8);
+        b = (i32)(((u32)b * shade) >> 8);
+    }
+    return 0xFF000000u | (u32)r << 16 | (u32)g << 8 | (u32)b;
+}
+
+/* A decoded picture, brightness and then pairs of colour, drawn into that picture of memory, at so much of its brightness.
+ * A picture lower than the plane begins TOP rows down. */
+static void picture_draw_into(u32 *pixels, const u8 *picture, u32 width, u32 height, int clear, u32 shade)
 {
     u32 wide = width < ACROSS ? width : ACROSS, high = height < DOWN ? height : DOWN, top = high + TOP <= DOWN ? TOP : 0, x, y;
     if (clear) fill(pixels, 0, 0, ACROSS, DOWN, 0xFF000000u);
     for (y = 0; y < high; y++) {
         const u8 *light = picture + y * width, *pair = picture + width * height + (y >> 1) * width;
         u32 *out = pixels + (top + y) * ACROSS;
-        for (x = 0; x < wide; x++) {
-            i32 c = 298 * ((i32)light[x] - 16) + 128, d = (i32)pair[x & ~1u] - 128, e = (i32)pair[x | 1u] - 128;
-            i32 r = (c + 409 * e) >> 8, g = (c - 100 * d - 208 * e) >> 8, b = (c + 516 * d) >> 8;
-            if (r < 0) r = 0;
-            if (r > 255) r = 255;
-            if (g < 0) g = 0;
-            if (g > 255) g = 255;
-            if (b < 0) b = 0;
-            if (b > 255) b = 255;
-            out[x] = 0xFF000000u | (u32)r << 16 | (u32)g << 8 | (u32)b;
+        for (x = 0; x < wide; x++) out[x] = point_colour(light[x], pair[x & ~1u], pair[x | 1u], shade);
+    }
+}
+
+/* Rule 5: the mark over a picture that has just been drawn at `shade`: in the mark's own points, the picture's colour at
+ * `shade` and the mark's at `mark` together (the two are 256 together, so no colour runs over). Each point's colour is made
+ * anew from the decoded picture: nothing is read back out of the graphics library's memory. */
+static void mark_over(u32 *pixels, const u8 *picture, u32 width, u32 height, u32 shade, u32 mark)
+{
+    u32 wide = width < ACROSS ? width : ACROSS, high = height < DOWN ? height : DOWN, top = high + TOP <= DOWN ? TOP : 0;
+    u32 ink = shaded(TOK_NIGHT_INK, mark) & 0xFFFFFFu, i, x, y;
+    for (i = 0; i < countof(mark_rects); i++) {
+        u32 left = MARK_LEFT + (u32)mark_rects[i][0], right = MARK_LEFT + (u32)mark_rects[i][2];
+        u32 up = MARK_TOP + (u32)mark_rects[i][1], down = MARK_TOP + (u32)mark_rects[i][3];
+        for (y = up; y < down && y < DOWN; y++) {
+            for (x = left; x < right && x < ACROSS; x++) {
+                u32 under = 0;
+                if (y >= top && y - top < high && x < wide) {
+                    u32 row = y - top;
+                    const u8 *light = picture + row * width, *pair = picture + width * height + (row >> 1) * width;
+                    under = point_colour(light[x], pair[x & ~1u], pair[x | 1u], shade) & 0xFFFFFFu;
+                }
+                pixels[y * ACROSS + x] = 0xFF000000u | (under + ink);
+            }
         }
     }
+}
+
+/* Does the mark's square lie inside what a picture of that size covers? Then a picture drawn there leaves nothing of a mark. */
+static int mark_inside(u32 width, u32 height)
+{
+    u32 wide = width < ACROSS ? width : ACROSS, high = height < DOWN ? height : DOWN, top = high + TOP <= DOWN ? TOP : 0;
+    return wide >= MARK_LEFT + MARK_SIDE && top <= MARK_TOP && top + high >= MARK_TOP + MARK_SIDE;
 }
 
 /* The second keeper is told: that picture of the two holds the newest whole one. (The copying thread only.) */
@@ -276,6 +352,8 @@ static void decoder_let_go(void)
  * set with its length in two bytes in front. Its sets are kept with a start code in front of each, as the decoder takes them. */
 static void settings_in(const u8 *data, u32 length)
 {
+    static u8 built[SETS_MOST]; /* (the reader's thread only.) Built aside and taken when it is whole: a record that is refused
+                                 * half-way must not leave its first sets in front of the next picture with the old length. */
     u32 at = 5, sets, kind, n = 0, each;
     H264Size size;
     int sized = 0;
@@ -288,14 +366,15 @@ static void settings_in(const u8 *data, u32 length)
             at += 2;
             if (!each || at + each > length || n + 4 + each > SETS_MOST) return;
             if (!kind && !sized) sized = h264_size(data + at, each, &size);
-            two.sets[n] = two.sets[n + 1] = two.sets[n + 2] = 0;
-            two.sets[n + 3] = 1;
-            memcpy(two.sets + n + 4, data + at, each);
+            built[n] = built[n + 1] = built[n + 2] = 0;
+            built[n + 3] = 1;
+            memcpy(built + n + 4, data + at, each);
             n += 4 + each;
             at += each;
         }
     }
     if (!sized || !n) return;
+    memcpy(two.sets, built, n);
     two.sets_length = n;
     /* Every record that can be read: what comes next begins anew, with these sets in front of the first picture that needs
      * nothing before it. */
@@ -512,65 +591,222 @@ static u32 reader_run(void *unused)
     return 0;
 }
 
+/* ---- what is shown (rules 5 and 6): the copying thread, and no other ---- */
+
+/* Neither picture of memory holds anything: whatever is still led to one of them shows nothing (rule 6). */
+static void both_black(void)
+{
+    part_enter(PART_SECOND_SHOW);
+    fill(two.pixels[0], 0, 0, ACROSS, DOWN, 0xFF000000u);
+    fill(two.pixels[1], 0, 0, ACROSS, DOWN, 0xFF000000u);
+    part_leave(PART_SECOND_SHOW);
+    two.cleared[0] = two.cleared[1] = 1; /* (black everywhere is black outside the phone's picture as well) */
+}
+
+/* Nothing is shown any more, and nothing is left in the memory that was shown. */
+static void nothing_shown(void)
+{
+    taken_away(); /* the plane is the car's again: the second keeper sees to it */
+    two.showing = SHOWS_NOTHING;
+    two.leave_at = 0;
+    both_black();
+}
+
+/* One picture of the mark alone into the picture of memory that is not shown, and that one said to be the newest. */
+static void mark_shown(u32 shade)
+{
+    u32 to = two.front ^ 1u;
+    part_enter(PART_SECOND_SHOW); /* rule 4: the writing into the graphics library's memory has its mark */
+    if (two.cleared[to] != 2) fill(two.pixels[to], 0, 0, ACROSS, DOWN, 0xFF000000u);
+    mark_draw(two.pixels[to], shade);
+    part_leave(PART_SECOND_SHOW);
+    two.cleared[to] = 2;
+    two.mark_shade = shade;
+    two.showing = SHOWS_MARK;
+    shown_is(to);
+}
+
+/* One picture of the phone's into the picture of memory that is not shown, at so much of its brightness and with the mark
+ * over it at so much of its own, and that one said to be the newest. `counted`: it is a picture the stream brought, and not
+ * one more step of a fade with the picture before. */
+static void picture_shown(u32 now, const u8 *picture, u32 width, u32 height, u32 number, u32 shade, u32 mark, int counted)
+{
+    SecondMeeting *m = two.m;
+    u32 to = two.front ^ 1u;
+    part_enter(PART_SECOND_SHOW);
+    picture_draw_into(two.pixels[to], picture, width, height, two.cleared[to] != 1, shade);
+    if (mark) mark_over(two.pixels[to], picture, width, height, shade, mark);
+    part_leave(PART_SECOND_SHOW);
+    two.cleared[to] = !mark || mark_inside(width, height) ? 1 : 0;
+    if (counted) {
+        two.number = number;
+        two.drawn_at = now ? now : 1;
+        two.cleared_then = m->status.cleared;
+        two.pictures_drawn++;
+        two.stale_said = 0;
+        m->face_decoded = number;
+    }
+    two.showing = SHOWS_PICTURE;
+    shown_is(to);
+}
+
+/* Rule 5: the mark's course for one stream. `picture`: the newest decoded picture, or NULL when there is none. */
+static void mark_course(u32 now, const u8 *picture, u32 width, u32 height, u32 number)
+{
+    u32 since;
+    int due;
+    if (two.mark == MARK_NOT_BEGUN) {
+        two.mark = MARK_COMES;
+        two.mark_at = now ? now : 1;
+        two.step_at = 0;
+        log_line("second: a second stream is there: this program's mark comes into the driver display, stands for %u ms, and gives way to the phone's "
+                 "picture", second_face_mark_hold_ms);
+    }
+    since = now - two.mark_at;
+    due = !two.step_at || now - two.step_at >= MARK_STEP_MS;
+    switch (two.mark) {
+    case MARK_COMES:
+        if (since >= second_face_mark_in_ms) {
+            mark_shown(256);
+            two.mark = MARK_STANDS;
+            two.mark_at = now ? now : 1;
+        } else if (due) {
+            two.step_at = now ? now : 1;
+            mark_shown(eased(since, second_face_mark_in_ms));
+        }
+        break;
+    case MARK_STANDS:
+        if (since < second_face_mark_hold_ms) break;
+        if (picture) {
+            two.mark = MARK_GIVES_WAY;
+            two.mark_at = now ? now : 1;
+            two.step_at = 0;
+            log_line("second: the first picture of the second stream is decoded, %u by %u: the mark gives way to it", width, height);
+        } else if (since - second_face_mark_hold_ms >= second_face_mark_wait_ms) {
+            two.mark = MARK_GOES;
+            two.mark_at = now ? now : 1;
+            two.step_at = 0;
+            log_line("second: nothing of the second stream is decoded %u s after the mark came to stand: it goes out, and the plane is the car's again",
+                     since / 1000);
+        }
+        break;
+    case MARK_GIVES_WAY:
+        if (!picture) { /* the decoder was let go under it: the mark goes out with nothing behind it */
+            two.mark = MARK_GOES;
+            two.mark_at = now ? now : 1;
+            two.step_at = 0;
+        } else if (since >= second_face_mark_out_ms) {
+            picture_shown(now, picture, width, height, number, 256, 0, 1);
+            two.mark = MARK_OVER;
+            log_line("second: the phone's picture stands in the driver display");
+        } else if (due) {
+            u32 way = eased(since, second_face_mark_out_ms);
+            two.step_at = now ? now : 1;
+            picture_shown(now, picture, width, height, number, way, 256 - way, number != two.number);
+        }
+        break;
+    case MARK_GOES:
+        if (since >= second_face_mark_out_ms) {
+            nothing_shown();
+            two.mark = MARK_OVER;
+        } else if (due) {
+            two.step_at = now ? now : 1;
+            mark_shown(256 - eased(since, second_face_mark_out_ms));
+        }
+        break;
+    default:
+        break;
+    }
+}
+
+/* Rule 6: the stream has gone, or the second keeper: what is shown goes out, a step darker at a time, and then nothing is
+ * shown and nothing is left in the two pictures of memory. A phone's picture is drawn anew at each step from the decoder's
+ * newest (nothing is read back out of the graphics library's memory); where the decoder has been let go already, it goes
+ * out at once. */
+static void leaving(u32 now)
+{
+    u32 width = 0, height = 0, number = 0, since, shade;
+    const u8 *picture;
+    if (!two.leave_at) {
+        two.leave_at = now ? now : 1;
+        two.leave_from = two.showing == SHOWS_MARK ? two.mark_shade : 256;
+        two.step_at = 0;
+        two.darkened = 1;
+    }
+    since = now - two.leave_at;
+    if (since >= second_face_mark_leave_ms || two.showing == SHOWS_NOTHING) {
+        nothing_shown();
+        return;
+    }
+    if (two.step_at && now - two.step_at < MARK_STEP_MS) return;
+    two.step_at = now ? now : 1;
+    shade = (two.leave_from * (256u - eased(since, second_face_mark_leave_ms))) >> 8;
+    if (two.showing == SHOWS_MARK) {
+        mark_shown(shade);
+        return;
+    }
+    picture = two.open && !two.hide ? decode2_newest(&width, &height, &number) : NULL;
+    if (picture && width && height) picture_shown(now, picture, width, height, number, shade, 0, 0);
+    else nothing_shown();
+}
+
 /* The copying thread: the second decoder's buffers back to it, its newest picture copied out (decode.c says why only the newest)
  * and drawn into the picture of memory that is not shown. It is the one thread that says what is shown (rule 6). */
 static u32 copier_run(void *unused)
 {
     SecondMeeting *m = two.m;
-    u32 width = 0, height = 0, number = 0, now, to;
+    u32 width = 0, height = 0, number = 0, now, keeper_at;
     const u8 *picture;
     int stream;
     (void)unused;
     while (!two.stop) {
-        int worked = two.open ? decode2_copy_out() : 0, kept;
+        int worked = two.open ? decode2_copy_out() : 0, kept, have;
+        /* The other thread's word first, and the clock after it: the reader writes the time the second keeper last moved, and
+         * a time written after this thread had read the clock lay "after now"; taken from the clock without a sign that was
+         * seven weeks, the keeper counted as gone for one turn, and what was shown was taken away and begun anew (eight times
+         * in the eleven drives of test T-0022). The difference is taken with its sign as well. */
+        keeper_at = two.keeper_at;
         now = os_ticks();
-        kept = two.keeper_at && now - two.keeper_at < KEEPER_GONE_MS; /* a second keeper is at work */
+        kept = keeper_at && (i32)(now - keeper_at) < (i32)KEEPER_GONE_MS; /* a second keeper is at work */
         if (kept && m->status.allowed >= SECOND_DECODES) m->face_count++; /* (counted on both threads: one of the two may be held in the decoder) */
         stream = kept && m->status.stream && m->status.allowed >= SECOND_SHOWS;
         if (!stream) {
-            /* Rule 6: no stream, or no second keeper that may show it: nothing is shown, and the next stream begins with the card. */
-            if (two.stream_seen || two.shown) taken_away();
-            two.stream_seen = two.card = two.pictures_drawn = two.stale_said = 0;
-            two.number = 0;
+            /* Rule 6: no stream, or no second keeper that may show it. What is shown goes out; a stream that stays away
+             * is over, and the one after it begins with the mark. */
+            if (!two.gone_at) two.gone_at = now ? now : 1;
+            if (two.shown && two.surfaces == 1) leaving(now);
+            else if (two.shown) taken_away();
+            if (!two.shown && two.stream_seen && now - two.gone_at >= STREAM_SAME_MS) {
+                two.stream_seen = two.pictures_drawn = two.stale_said = 0;
+                two.mark = MARK_NOT_BEGUN;
+                two.number = 0;
+                two.darkened = 0;
+            }
         } else if (two.surfaces == 1) {
+            two.gone_at = 0;
+            two.leave_at = 0;
             two.stream_seen = 1;
+            if (two.darkened) {
+                /* The same stream is back after what was shown had begun to go out. The decoder's newest picture may be the one
+                 * that stood there, and a picture is drawn only when its number is another: without this a darker step, or
+                 * nothing, stood until the phone sent its next picture (the second reader of 2026-12-31, finding D4). */
+                two.darkened = 0;
+                two.number = 0;
+                if (two.mark == MARK_STANDS) mark_shown(256);
+            }
             if (two.hide && two.number) two.number = 0; /* a decoder opened anew numbers its pictures anew */
             picture = two.open && !two.hide ? decode2_newest(&width, &height, &number) : NULL;
-            to = two.front ^ 1u;
-            if (picture && width && height && number != two.number && now - two.drawn_at >= DRAW_EVERY_MS &&
-                (two.card != 1 || now - two.card_at >= second_face_card_least_ms)) {
+            have = picture && width && height;
+            if (two.mark != MARK_OVER) {
+                mark_course(now, have ? picture : NULL, width, height, number); /* rule 5 */
+            } else if (have && number != two.number && now - two.drawn_at >= DRAW_EVERY_MS) {
                 if (!two.pictures_drawn) log_line("second: the first picture of the second stream is decoded, %u by %u, and drawn for the driver display", width, height);
-                part_enter(PART_SECOND_SHOW); /* rule 4: the writing into the graphics library's memory has its mark too */
-                picture_draw_into(two.pixels[to], picture, width, height, !two.cleared[to]);
-                part_leave(PART_SECOND_SHOW);
-                two.cleared[to] = 1;
-                two.number = number;
-                two.drawn_at = now ? now : 1;
-                two.cleared_then = m->status.cleared;
-                two.pictures_drawn++;
-                two.card = 2;
-                two.stale_said = 0;
-                m->face_decoded = number;
-                shown_is(to);
-            } else if (!two.pictures_drawn && !two.card) {
-                /* Rule 5: a phone's second stream is there and nothing is decoded yet. */
-                part_enter(PART_SECOND_SHOW);
-                card_draw(two.pixels[to]);
-                part_leave(PART_SECOND_SHOW);
-                two.cleared[to] = 0;
-                two.card = 1;
-                two.card_at = now ? now : 1;
-                shown_is(to);
-                log_line("second: nothing of the second stream is decoded yet: this program's own card is shown in the driver display, for a minute at most");
-            } else if (!two.pictures_drawn && two.card == 1 && now - two.card_at >= second_face_card_ms) {
-                two.card = 2;
-                taken_away(); /* the plane is the car's again: the second keeper sees to it */
-                log_line("second: a minute has passed and nothing of the second stream is decoded: the card is taken away");
+                picture_shown(now, picture, width, height, number, 256, 0, 1);
             } else if (two.pictures_drawn && two.shown && two.hide) {
-                taken_away(); /* rule 6: the decoder was let go */
+                nothing_shown(); /* rule 6: the decoder was let go */
                 log_line("second: the second decoder was let go: its last picture is taken away from the driver display");
             } else if (two.pictures_drawn && two.shown && now - two.drawn_at >= STALE_MS && m->status.cleared - two.cleared_then >= STALE_PICTURES) {
-                taken_away(); /* rule 6: pictures come, and none is drawn */
+                nothing_shown(); /* rule 6: pictures come, and none is drawn */
                 if (!two.stale_said)
                     log_line("second: %u pictures of the second stream have come in %u s and none of them was decoded and drawn: the last one drawn "
                              "is taken away from the driver display", m->status.cleared - two.cleared_then, (now - two.drawn_at) / 1000);
@@ -612,9 +848,9 @@ int second_face_yield(void)
 int second_face_start(void)
 {
     static ThreadStart reader = {reader_run, NULL}, copier = {copier_run, NULL};
-    u32 now = os_ticks();
+    u32 keeper_at = two.keeper_at, now = os_ticks(); /* the reader's word before the clock, as in the copying thread */
     if (two.running) {
-        if (!two.surfaces && two.m->status.allowed >= SECOND_SHOWS && two.m->status.stream && two.keeper_at && now - two.keeper_at < KEEPER_GONE_MS &&
+        if (!two.surfaces && two.m->status.allowed >= SECOND_SHOWS && two.m->status.stream && keeper_at && (i32)(now - keeper_at) < (i32)KEEPER_GONE_MS &&
             now - two.began_at >= second_face_show_after_ms)
             surfaces_make();
         return 1;
@@ -670,6 +906,7 @@ void second_face_stop(void)
     }
     decode2_end();
     two.open = 0;
+    if (two.surfaces == 1) both_black(); /* rule 6: whatever is still led to this memory shows nothing (the threads have ended) */
     if (two.surfaces == 1 && two.m && two.m->status.plane == 1) {
         /* The second keeper has not led the plane back (it may be gone): the library is not asked to take back memory the
          * display unit still reads. The system takes it when this program has ended, and the next start puts the plane back. */

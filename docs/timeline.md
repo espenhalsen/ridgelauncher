@@ -1,6 +1,6 @@
 # Timeline
 
-Ridge went from a first idea to both screens working in eight days at the end of December 2026. This is how it went, including the parts that failed. The photographs are from the car. Names have been removed from them: of streets and places, of the phone, and of a playlist.
+Ridge went from a first idea to both screens working in eight days at the end of December 2026, and to its first release on the ninth. This is how it went, including the parts that failed. The photographs are from the car. Names of streets and places, of the phone and of a playlist have been removed from them, or cannot be read.
 
 ## 23 and 24 December: getting to know the car
 
@@ -11,6 +11,7 @@ Ridge went from a first idea to both screens working in eight days at the end of
 
 - Version 0.1 is installed and started. A third of a second after its tile is opened, the head unit restarts itself. The app had used the car's graphics before we understood them.
 - From here on the app runs without a screen until we know how the car wants an app to draw.
+- What we do not know yet: the install has removed the car's Gracenote music database. The car says so the next day, with an error message.
 
 ![Ridge among the car's own apps](img/first-install.jpg)
 
@@ -98,3 +99,10 @@ Ridge went from a first idea to both screens working in eight days at the end of
 ![The next turn in the driver display](img/guidance-2.jpg)
 
 *02:30. The next turn, shown the way the phone draws it for an instrument cluster.*
+
+## 31 December: without the stick, and the first release
+
+- Version 0.10 is built in one night. It needs no stick in the car: the car starts it, a page of its own has two switches, and a count of failed starts makes it pause after two failures in a row.
+- The code is read six times that night by reviewers who had not written it, the first reading what the version before had left, the second everything that was new, each of the four after it the fixes that came out of the reading before. Every round finds something real, and the rule that counts failed starts is written five times before a reader finds the count right.
+- In the car that day: the car starts Ridge by itself on three drives of three, gives it the full-height view nine times of nine, and the Ridge mark fades in behind the wheel before the map. No part of Ridge ends on a fault.
+- The same afternoon, version 0.10.0 is published as a pre-release of 1.0.0.

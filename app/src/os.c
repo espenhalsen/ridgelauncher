@@ -203,6 +203,12 @@ static HANDLE log_file = BAD_HANDLE;
 static volatile i32 log_busy;
 static u32 log_origin;
 static int log_started;
+static u32 log_room; /* not nought: one more than the bytes the log's file may still take (log_bound) */
+
+void log_bound(u32 bytes)
+{
+    log_room = bytes ? bytes + 1u : 0u; /* nought: no bound (the log goes to a stick again) */
+}
 
 /* 1 when the log is this thread's. A thread that is stuck inside a write to the stick holds the
  * log for ever; whoever comes after it gives up after about two seconds, so that the thread that
@@ -260,6 +266,23 @@ static void log_take(const char *format, __builtin_va_list args, int last)
         } else {
             log_start_open = 0;
         }
+    }
+    if (log_room && log_file != BAD_HANDLE && os.WriteFile && !last) {
+        /* A file that has taken what it may takes one sentence more, which says so, and then nothing. The lines that come
+         * after it are not kept in memory either: there is no later file for them. */
+        static const char full[] = "            (this file has taken what one run may write of its log in the unit: nothing more is written to it)\r\n";
+        if (log_room == 1u) {
+            log_leave();
+            return;
+        }
+        if ((u32)n + (u32)sizeof full >= log_room) {
+            os.WriteFile(log_file, full, (u32)sizeof full - 1, &done, NULL);
+            if (os.FlushFileBuffers) os.FlushFileBuffers(log_file);
+            log_room = 1u;
+            log_leave();
+            return;
+        }
+        log_room -= (u32)n;
     }
     if (log_file != BAD_HANDLE && os.WriteFile) {
         done = 0;
@@ -893,6 +916,165 @@ int out_begin_hold(void)
         return 0;
     }
     return 1;
+}
+
+/* ---- the logs of runs without a stick (from version 0.10) ----
+ *
+ * Until version 0.10 nothing left the hold but what had been read back from a stick. A program that runs at every drive
+ * with no stick in the car writes a log at every drive, and a stick may never come: so the folders of such runs, and only
+ * those, are removed when there are too many of them. A run without a stick says what it is with a file of its own in its
+ * folder (the marker); a folder without that file is some stick's work that waits for its stick, and is never touched
+ * here. Both removers ask hold_contains, as before. */
+#define TRIM_FOLDERS 64
+
+/* Does the first name come after the second, letter by letter? The folders' names are their times. */
+static int folder_after(const wch *a, const wch *b)
+{
+    for (; *a && *a == *b; a++, b++) {
+    }
+    return *a > *b;
+}
+
+static void hold_remove_below(const wch *folder, i32 depth)
+{
+    FIND_DATA found;
+    HANDLE search;
+    wch path[PATH_CAP];
+    if (depth > HOLD_DEPTH || !os.FindFirstFileW || !os.FindNextFileW || !os.FindClose) return;
+    path_join(path, PATH_CAP, folder, L"*");
+    search = os.FindFirstFileW(path, &found);
+    if (search == BAD_HANDLE) return;
+    do {
+        if (found.name[0] == '.' && (!found.name[1] || (found.name[1] == '.' && !found.name[2]))) continue;
+        if (wstr_len(folder) + 1 + wstr_len(found.name) >= PATH_CAP) continue;
+        path_join(path, PATH_CAP, folder, found.name);
+        if (found.attributes & ATTR_DIRECTORY) {
+            hold_remove_below(path, depth + 1);
+            hold_remove_folder(path);
+        } else {
+            hold_remove_file(path);
+        }
+    } while (os.FindNextFileW(search, &found));
+    os.FindClose(search);
+}
+
+u32 hold_trim(const wch *marker, u32 folders_most, u32 bytes_most)
+{
+    static wch names[TRIM_FOLDERS][40]; /* large: kept off the stack; only the start the car made calls this */
+    static u32 sizes[TRIM_FOLDERS];
+    FIND_DATA found;
+    HANDLE search;
+    wch path[PATH_CAP], inside[PATH_CAP];
+    u32 count = 0, removed = 0, kept = 0, sum = 0, i, k;
+    hold_place();
+    if (!path_hold[0] || !path_is_folder(path_hold) || !os.FindFirstFileW || !os.FindNextFileW || !os.FindClose) return 0;
+    path_join(path, PATH_CAP, path_hold, L"*");
+    search = os.FindFirstFileW(path, &found);
+    if (search == BAD_HANDLE) return 0;
+    do {
+        u64 bytes = 0;
+        u32 files = 0;
+        if (!(found.attributes & ATTR_DIRECTORY) || found.name[0] == '.' || wstr_len(found.name) >= 40) continue;
+        if (wstr_len(path_hold) + wstr_len(found.name) + wstr_len(marker) + 3 >= PATH_CAP) continue;
+        path_join(path, PATH_CAP, path_hold, found.name);
+        path_join(inside, PATH_CAP, path, marker);
+        if (!path_exists(inside)) continue; /* not a run without a stick: never touched here */
+        hold_measure_in(path, 1, &bytes, &files);
+        /* Kept in the order of their names, which are their times: the place is found from the end. */
+        if (count == TRIM_FOLDERS) { /* more than this are never there; if they are, the ones looked at last are left for the next start */
+            continue;
+        }
+        for (i = count; i > 0 && folder_after(names[i - 1], found.name); i--) {
+            wstr_copy(names[i], 40, names[i - 1]);
+            sizes[i] = sizes[i - 1];
+        }
+        wstr_copy(names[i], 40, found.name);
+        sizes[i] = bytes > 0xFFFFFFFFu ? 0xFFFFFFFFu : (u32)bytes;
+        count++;
+    } while (os.FindNextFileW(search, &found));
+    os.FindClose(search);
+    /* From the newest back: how many are kept. */
+    for (k = count; k > 0; k--) {
+        if (kept >= folders_most || sizes[k - 1] > bytes_most || sum > bytes_most - sizes[k - 1]) break;
+        sum += sizes[k - 1];
+        kept++;
+    }
+    for (i = 0; i + kept < count; i++) {
+        path_join(path, PATH_CAP, path_hold, names[i]);
+        /* Its log first: a folder whose log another copy of this program still writes is left whole, marker and all, and is
+         * met again by a later start. */
+        path_join(inside, PATH_CAP, path, L"ridge.log");
+        if (path_exists(inside) && !hold_remove_file(inside)) continue;
+        hold_remove_below(path, 1);
+        if (hold_remove_folder(path)) removed++;
+    }
+    return removed;
+}
+
+/* ---- small records in the data folder (from version 0.10; home.c) ---- */
+
+static void data_place(const wch *name, wch *path)
+{
+    i32 i;
+    path[0] = 0;
+    if (!path_data[0] || !name || !name[0]) return;
+    for (i = 0; name[i]; i++)
+        if (name[i] == '\\' || name[i] == '/' || name[i] == ':' || (name[i] == '.' && name[i + 1] == '.')) return; /* a plain name and nothing else */
+    if (wstr_len(path_data) + 1 + i >= PATH_CAP) return;
+    path_join(path, PATH_CAP, path_data, name);
+}
+
+HANDLE data_create(const wch *name)
+{
+    wch path[PATH_CAP], folder[PATH_CAP];
+    i32 from;
+    data_place(name, path);
+    if (!path[0] || !os.CreateFileW) return BAD_HANDLE;
+    if (!path_is_folder(path_data)) {
+        /* The data folder is the program's to make, beside its own; nothing above it is made. */
+        wstr_copy(folder, PATH_CAP, path_data);
+        from = wstr_len(folder);
+        if (from > 5) from -= 5;
+        make_levels(folder, from);
+        if (!path_is_folder(path_data)) return BAD_HANDLE;
+    }
+    return os.CreateFileW(path, GENERIC_WRITE, SHARE_READ, NULL, CREATE_ALWAYS, ATTR_NORMAL, NULL);
+}
+
+i32 data_load(const wch *name, char *buffer, i32 cap)
+{
+    wch path[PATH_CAP];
+    data_place(name, path);
+    if (!path[0]) return -1;
+    return file_load(path, buffer, cap);
+}
+
+int data_there(const wch *name)
+{
+    wch path[PATH_CAP];
+    data_place(name, path);
+    return path[0] && path_exists(path);
+}
+
+
+/* The unit's own clock as one number. It is what the names of the output folders are made from; here it is the seconds since
+ * the year 2000 began, for telling one stretch of the unit being up from the next (home.c). A clock that stands before the
+ * year 2001 is one that has not been set, and counts as none. */
+u32 os_clock(void)
+{
+    static const u16 before[12] = { 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334 };
+    SYSTEMTIME now;
+    u32 years, days;
+    memset(&now, 0, sizeof now);
+    if (!os.GetLocalTime) return 0;
+    os.GetLocalTime(&now);
+    if (now.year < 2001 || now.year > 2099 || now.month < 1 || now.month > 12 || now.day < 1 || now.day > 31 || now.hour > 23 || now.minute > 59 ||
+        now.second > 61)
+        return 0;
+    years = now.year - 2000u;
+    days = years * 365u + (years + 3u) / 4u + before[now.month - 1] + (now.day - 1u);
+    if ((now.year % 4u) == 0 && now.month > 2) days++;
+    return days * 86400u + now.hour * 3600u + now.minute * 60u + now.second;
 }
 
 /* ---- the log's copy in the unit ----

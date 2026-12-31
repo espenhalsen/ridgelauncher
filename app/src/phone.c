@@ -370,6 +370,7 @@ static struct {
     int refused_said;
     u32 areas_put; /* how many times this life of the keeper has made the areas for touches its own */
     u32 lent_said; /* how many times the line of a borrowing's beginning has been written (stage 7): forty and no more */
+    u32 not_the_page_said; /* the same for the line of a "the phone" that was not the car's own page (stage 7) */
     volatile int began; /* the keeper's thread has the lock of rule 8 and is at work */
     u32 started_at;     /* when it began: for the first seconds it cannot know whether a face is alive */
     PhoneStatus status;
@@ -1217,6 +1218,8 @@ static struct {
     u32 lent_word;      /* with it: the home screen's own word that stood there */
     u32 lent_marked;    /* with it: since when the mark "touches are wanted" has stood, which the home screen's "the phone" sets; nought: it does not */
     u32 lent_tried_at;  /* when a word was last tried for the end of a borrowing: not more often than four times a second */
+    u32 phone_said;     /* stage 7: since when the home screen's "the phone" has stood noted while the phone draws for this program
+                         * and its large view is up; nought: it does not */
 } course;
 
 /* The face's count of askings for the stream begun anew, as the keeper last saw it, and when an asking was last acted on. Kept
@@ -1233,6 +1236,10 @@ static void phase_is(int phase, const char *why)
     if (course.phase == phase) return;
     log_line("phone: %s -> %s: %s", phase_name[course.phase], phase_name[phase], why);
     if (phase == PHONE_OURS) course.fresh = 1;
+    /* What was noted of the home screen's "the phone" belongs to the stretch that ends here: left standing on a way out that
+     * does not pass the look that clears it, it took the word off at once at the next coming back (the second reader of
+     * 2026-12-31, finding D5). */
+    course.phone_said = 0;
     course.phase = phase;
 }
 
@@ -2109,6 +2116,33 @@ static void lent_looked_after(const Seen *s, u32 now)
     lent_end(s, now);
 }
 
+/* ---- "the phone" said by the home screen while this program's view is in front (stage 7; the design's section 27) ----
+ *
+ * The home screen says what it takes to be in front, and it says it again when something of its own that lay over the screen
+ * goes away (the chooser of the drive modes, a message). After a camera at stage 7 its own last word is "the phone" (that word
+ * was taken for nothing new, and this program's view stayed where it was), so from then on "the phone" is what it says again
+ * each time, with this program's view in front and the phone drawing for it (test T-0021, the first drive: the picture was
+ * gone after the chooser of the drive modes, with the phone still drawing). The car's own phone page and this program's large
+ * view are never in front together: a "the phone" under which the large view still stands after three seconds is not the
+ * car's own page. The published method has the same rule in its own form (it asks again when the home screen says "the
+ * phone" while its view has been in front for three seconds). Here the phone has the screen already, so nothing is asked: the
+ * home screen's word before it is noted again, as after a take, and everything is as it was. Three seconds, and not less: a
+ * face that the car has ended without a word counts as in its large view for two (FACE_GONE_MS). */
+#define NOT_THE_PAGE_MS 3000u
+
+static void not_the_cars_page(void)
+{
+    u32 back = course.noted == PHONE_SAYS_MEDIA || course.noted == PHONE_SAYS_OTHER ? course.noted : PHONE_SAYS_OTHER;
+    int put = put_word_over(PHONE_WORD_OF_THE_HOME_SCREEN, back, PHONE_SAYS_THE_PHONE);
+    course.phone_said = 0;
+    if (keeper.not_the_page_said < 40) {
+        keeper.not_the_page_said++;
+        log_line("phone: the home screen said \"the phone\" and this program's large view has stood for %u s since: that is not the car's own "
+                 "phone page; its word %u is noted again (%d)%s", NOT_THE_PAGE_MS / 1000, back, put,
+                 keeper.not_the_page_said == 40 ? "; this line is not written again by this keeper" : "");
+    }
+}
+
 static void follow(const Seen *s, u32 now)
 {
     u32 pictures = 0, width = 0, height = 0;
@@ -2280,6 +2314,14 @@ static void follow(const Seen *s, u32 now)
             if (keeper.stage >= 7 && !course.pre_noted && told_ours && ring_guarded()) phase_is(PHONE_LENT, "the car has borrowed the screen");
             break;
         }
+        if (keeper.stage >= 7 && s->owner == 3 && s->word == PHONE_SAYS_THE_PHONE && !course.pre_noted && told_ours && ring_guarded() &&
+            course.large_since && now - course.large_since >= NOT_THE_PAGE_MS && now - course.word_since >= NOT_THE_PAGE_MS) {
+            /* The phone has the screen under the home screen's "the phone", and this program's large view has stood for three
+             * seconds: not the car's own page (above). With the word taken off, the phone is seen to have the screen for this
+             * program, and the course takes it up (the top of this function). */
+            not_the_cars_page();
+            break;
+        }
         if (course.pre_noted || held_for_us(s)) break; /* a giving back is not through yet */
         if (now - course.connected_at < 1000) break;
         if (course.marked && s->spoke == 3 && now - course.connected_at < 5000) break; /* the phone has not spoken yet */
@@ -2317,7 +2359,15 @@ static void follow(const Seen *s, u32 now)
         if ((s->word == PHONE_SAYS_MEDIA || s->word == PHONE_SAYS_OTHER) && now - course.word_since >= 500) take(s);
         break;
     case PHONE_OURS:
-        if (s->word == PHONE_SAYS_THE_PHONE && !course.pre_noted) {
+        if (keeper.stage >= 7 && s->owner == 3 && s->word == PHONE_SAYS_THE_PHONE && !course.pre_noted) {
+            /* From stage 7 the home screen's "the phone" is not taken for the car's own page while this program's large view
+             * stands (not_the_cars_page, above). A view that is left is seen to below, as for the car's own page: nothing is
+             * given back under that word. While the view stands the phone goes on drawing for it, and after three seconds the
+             * word is taken off. */
+            if (!keeper.large) course.phone_said = 0;
+            else if (!course.phone_said) course.phone_said = now | 1u;
+            else if (now - course.phone_said >= NOT_THE_PAGE_MS) not_the_cars_page();
+        } else if (s->word == PHONE_SAYS_THE_PHONE && !course.pre_noted) {
             /* The home screen has said "the phone": the car's own phone page is in front. The phone has the screen, and from here
              * on it has it for the car: nothing is given back, or that page would stand without its picture. */
             record.screen = 0;
@@ -2351,7 +2401,8 @@ static void follow(const Seen *s, u32 now)
         }
         /* The home screen said a word that left the phone its screen: its own, and kept. (Not this program's own "phone", noted
          * for a giving back that has not been acted on.) */
-        if (s->word != course.noted && !course.pre_noted) course.noted = s->word;
+        if (s->word != course.noted && !course.pre_noted && s->word != PHONE_SAYS_THE_PHONE) course.noted = s->word;
+        if (s->word != PHONE_SAYS_THE_PHONE) course.phone_said = 0;
         if (!told_ours) {
             /* The pictures are not of the large size after all: the car's own player takes them. The screen is the car's to ask for. */
             if (give_back(s)) record.screen = 0;

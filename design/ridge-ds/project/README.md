@@ -42,7 +42,7 @@ The system is built on the principles of an editorial system the same developer 
 
 **States.** A pressed control takes `surface-raised` for `dur-press`. A selected control inverts. A control that cannot be used yet has a dashed `border-strong` frame, `ink-muted` text and a sentence beside it that says why. Focus is a solid `border-strong` frame in `signal-ink`.
 
-**Motion.** A screen replaces another with a `dur-screen` fade on `ease-standard`. Nothing slides, scales, bounces or loops. Nothing moves by itself while the car is moving.
+**Motion.** Everything that changes fades, and nothing else moves: nothing slides, scales, bounces or loops. A screen replaces another with a `dur-screen` fade on `ease-standard`; a control turns in `dur-press`; the launcher's page fades out before the phone picture comes and in again when the phone leaves (`dur-picture`). One fade runs without a touch, because the driver caused it by connecting the phone: **the mark in the driver display**. When the phone's map is on its way the window goes black, the mark fades in over `dur-mark-in`, stands for `dur-mark-hold`, and fades out over `dur-mark-out` while the phone's map fades in under it; when the phone leaves, the map fades out over `dur-mark-leave` and the car has its window again. It runs once for each connection and never loops. (Changed on 2026-12-31 by the owner's word, decisions D-112 and D-120: until then nothing moved by itself.)
 
 ## In the car
 
@@ -70,7 +70,8 @@ There is no icon set. Use words. Where a mark is needed, use the small square st
 - The mark in `signal` or a state colour, or mirrored, rotated, outlined, stretched or with rounded corners.
 - Anything drawn over the phone picture, the status bar or the climate bar.
 - Text under 20px that the driver is meant to read.
-- Animation that runs without a touch.
+- Animation that runs without a touch, other than the one fade of the mark in the driver display when the phone has been connected.
+- Anything that slides, scales, bounces or loops.
 
 ## Open items
 
@@ -79,6 +80,6 @@ There is no icon set. Use words. Where a mark is needed, use the small square st
 - The two measures of the car's large tile, `car-tile-rail-w` and `car-tile-band-h`, are read from the car's own app files and agree with where the car's two lines stood in the owner's photograph of the large tile. They have not been seen with the corrected picture in the car.
 - The phone picture has not been shown at `phone-full-h` on the car. That is the target, not something seen.
 - The type sizes were chosen for reading at arm's length and have not been checked in a car.
-- The resolution of the driver display and the size of its map window are not known. The driver-display pages in this system are schematic.
+- (Settled on 2026-12-30, from the car.) The driver display's map window is a picture of 640 by 480 of which the rows from about 39 to about 417 show, with the two round instruments lying over its sides (about 96 points of each side at the height of their middles). The phone's own view for it is 640 by 384. The mark is shown 216 points a side, its own measure, with its middle at x 320 and row 228.
 - The platform's `sans` on the head unit is the car's own default face for apps (read from the unit's files on 2026-12-27; the launcher names no face and ships none). How the launcher's sizes and weights look in it has not been seen on a car.
 - The vector mark has hard corners. The developer's original softens them by about one pixel at 250px; the difference was judged too small to carry over and is open to correction.

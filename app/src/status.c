@@ -34,6 +34,7 @@
 
 u32 status_held;
 u32 status_session;
+u32 status_home;
 int status_wanted;
 static u32 began_at, told_at, told_sum;
 static int told_once;
@@ -75,8 +76,8 @@ void status_part_begins(void)
 i32 status_text(char *out, i32 cap, const Status *s)
 {
     i32 n = fmt(out, cap - 16,
-                "ridge status 1\nphase %d\nfiles %u\nfailed %u\nkilobytes %u\nseconds %u\nwait %u\nheld %u\nsession %u\nticks %u\ncurrent %s\n",
-                s->phase, s->files, s->failed, s->kilobytes, s->seconds, s->wait_left, s->held, s->session, s->ticks, s->current);
+                "ridge status 1\nphase %d\nfiles %u\nfailed %u\nkilobytes %u\nseconds %u\nwait %u\nheld %u\nsession %u\nhome %u\nticks %u\ncurrent %s\n",
+                s->phase, s->files, s->failed, s->kilobytes, s->seconds, s->wait_left, s->held, s->session, s->home, s->ticks, s->current);
     n += fmt(out + n, cap - n, "end %08x\n", crc32_update(0, out, (uptr)n));
     return n;
 }
@@ -138,6 +139,7 @@ int status_parse(const char *text, i32 n, Status *out)
         !number_of(text, at, "ticks", &s.ticks))
         return 0;
     if (!number_of(text, at, "session", &s.session)) s.session = 0; /* a record without the line allows nothing */
+    if (!number_of(text, at, "home", &s.home)) s.home = 0;          /* and one without this line is not of a program without a stick */
     value = line_value(text, at, "current", &length);
     if (value) {
         if (length > (i32)sizeof s.current - 1) length = (i32)sizeof s.current - 1;
@@ -196,6 +198,7 @@ static void tell(i32 phase, int whatever)
     s.wait_left = phase == PHASE_WAIT_PHONE ? job.waiting : 0;
     s.held = status_held;
     s.session = status_session;
+    s.home = status_home;
     /* While files are being brought out, what is still held goes down as they go. */
     if (phase == PHASE_BRING && job.kind == JOB_BRING) s.held = status_held > job.files ? status_held - job.files : 0;
     current_tail(s.current, (i32)sizeof s.current);

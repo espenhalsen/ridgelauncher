@@ -44,7 +44,7 @@ import pe  # noqa: E402
 UNIT_FIRST = ["rt/entry_arm.S"]
 #: What every build has: the start-up, the work, the report, the copy.
 CORE = ["rt/boot.c", "rt/mem.c", "rt/fmt.c", "rt/div.c", "src/os.c", "src/parts.c", "src/jobs.c", "src/report.c", "src/copy.c",
-        "src/hold.c", "src/show.c", "src/status.c", "src/face.c", "src/h264.c", "src/ring.c", "src/phone.c", "src/second.c", "src/second_face.c", "src/decode.c", "src/decode2.c", "src/picture.c",
+        "src/hold.c", "src/show.c", "src/status.c", "src/home.c", "src/face.c", "src/h264.c", "src/ring.c", "src/phone.c", "src/second.c", "src/second_face.c", "src/decode.c", "src/decode2.c", "src/picture.c",
         "src/touch.c", "src/app.c"]
 #: A screen of its own: text, the screens, the checks of both. Only the builds for a PC have it. The
 #: program for the unit has no window and no drawing, and none of this is even compiled into it
@@ -211,7 +211,7 @@ def tokens_js() -> str:
 
 #: The files of the program's picture: what the car's Qt is handed. They lie beside the program.
 QML = APP / "qml"
-QML_FILES = ["main.qml", "Tokens.js"]
+QML_FILES = ["main.qml", "Home.qml", "Tokens.js"]
 
 
 #: The mark as a picture: the file a manifest with the large tile names, and the one the program's
@@ -232,7 +232,9 @@ def write_qml(folder: Path) -> None:
     """The program's QML beside the program: main.qml as it is written, Tokens.js made from the design
     system, and the picture of the mark that main.qml names (in the package it is one of the icons)."""
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "main.qml").write_bytes((QML / "main.qml").read_bytes())
+    for name in QML_FILES:
+        if name != "Tokens.js":
+            (folder / name).write_bytes((QML / name).read_bytes())
     (folder / "Tokens.js").write_text(tokens_js(), encoding="utf-8", newline="\n")
     (folder / MARK_PICTURE).write_bytes(mark_picture())
 
@@ -543,6 +545,8 @@ FACE2_TEST = ["tests/face2_harness.c", "src/second_face.c", "src/parts.c", "src/
 def build_face2_test(tools: Path) -> Path:
     folder = OUT / "face2"
     folder.mkdir(parents=True, exist_ok=True)
+    write_tokens(folder)   # the face's part takes the mark's times and its colour from the design system (version 0.10)
+    write_mark(folder)
     objects = compile_all(tools, folder, FACE2_TEST, STANDIN_FLAGS)
     imports = {"KERNEL32.dll": SECOND_TEST_IMPORTS["KERNEL32.dll"] + ["VirtualQuery", "GetCurrentThreadId"]}
     libraries = import_library(tools, folder, imports, "x64")

@@ -200,11 +200,24 @@ class TheBlock(Second):
         self.assertEqual((run.said("memory set aside, times"), run.said("the unit told of changed instructions, times")), (1, 1))
         self.assertTrue(run.logged("from a start before this one: used again"))
 
-    def test_a_block_on_record_that_does_not_hold_this_piece_is_left_and_another_is_set_aside(self):
-        run = self.run_second(record(block=0x30500000, reached=1), "start=1", "ready", "end")
-        self.assertTrue(run.logged("the record names a block at 30500000 that holds another piece than this program's"))
+    def test_a_record_of_this_builds_piece_whose_place_does_not_hold_it_is_of_a_phone_program_that_is_gone(self):
+        """From version 0.10 (the reader of 2026-12-31, finding 2). The record lies in storage and outlives a start of the unit;
+        in a car that is switched off with the phone in it says "led" at every such start. A phone program with the number on
+        record, in which the place on record does not read as this build's piece, is another phone program: the record is
+        dropped, NOTHING is written by its addresses, and the piece is placed as in any new phone program."""
+        run = self.run_second(record(block=0x30500000, reached=1, led=1, pointers=(0x30500040, 0x30500080, 0x305000C0), switch=0x30502008),
+                              "start=1", "ready", "show", "end")
+        self.assertTrue(run.logged("the record names this program's own piece at 30500000, and what lies there in this phone program is not that piece"))
+        self.assertFalse(run.logged("could not be set to nought"))
         self.assertEqual(run.said("memory set aside, times"), 1)
-        self.assertEqual(run.record()["block"], 0x30400000)
+        self.assertEqual((run.record()["block"], run.record()["reached"]), (0x30400000, 1))        # what has held stays on record: it held for this piece
+
+    def test_restore_drops_such_a_record_and_writes_nothing(self):
+        run = self.run_second(record(block=0x30500000, led=1, pointers=(0x30500040, 0x30500080, 0x305000C0), switch=0x30502008), "link", "wayback", "show")
+        self.assertIn("second_way_back answers: 1", run.lines)
+        self.assertTrue(run.logged("the record is of a phone program that is gone, and is dropped; nothing is written by it"))
+        self.assertEqual((run.said("writes of a pointer"), run.said("writes into the block"), run.said("on record")), (0, 0, 0))
+        self.assertEqual((run.record()["block"], run.record()["led"], run.record()["switch"]), (0, 0, 0))
 
     def test_a_block_on_record_that_cannot_be_read_just_now_is_not_taken_for_gone(self):
         """Not known is not "not ours": no second block is set aside over one that may hold the piece, and it is looked at again."""
@@ -322,6 +335,15 @@ class TheRecordAndTheWayBack(Second):
         self.assertTrue(run.logged("could not be set to nought"))
         self.assertEqual((run.said("the older piece's switch"), run.said("writes of the older piece's switch"), run.said("on record")), (0x12345, 0, 1))
 
+    def test_and_only_where_a_pieces_table_stands_around_it(self):
+        """From version 0.10 (the reader of 2026-12-31, finding 2): a word that holds a step, with no piece's mark two words in
+        front of it, is no switch of ours whatever the record says. It is not written, and the switch is taken off the record:
+        the phone program the record was written for is gone."""
+        run = self.run_second("older=nomark", OLDER, "link", "wayback", "show")
+        self.assertIn("second_way_back answers: 1", run.lines)
+        self.assertTrue(run.logged("no piece's table stands at the switch on record"))
+        self.assertEqual((run.said("the older piece's switch"), run.said("writes of the older piece's switch"), run.said("on record")), (2, 0, 0))
+
     def test_a_pointer_that_holds_neither_the_librarys_own_nor_what_was_written_is_left_and_the_record_stands(self):
         run = self.run_second("older", "foreign=property", OLDER, "link", "wayback", "show")
         self.assertIn("second_way_back answers: 0", run.lines)
@@ -384,18 +406,26 @@ class TheSteps(Second):
         self.assertEqual((two.status["reached"], two.status["cleared"], two.table["count_cleared"]), (2, 0, 0))   # taken in and counted, not cleared
         self.assertGreater(two.table["count_pictures"], 0)
 
-    def test_a_phone_that_stays_and_does_not_ask_for_the_stream_gets_the_other_published_way_and_then_none(self):
+    def test_a_phone_that_stays_and_does_not_ask_for_the_stream_leaves_the_way_of_declaring_as_it_is(self):
+        """From version 0.10 (the reader of 2026-12-31, finding 7). Until then one such phone set the other published way for
+        every phone after it, and a second ended the second screen for the build: a way that has never run in a car would
+        have gone live by itself. Every phone is told the same now, however many did not ask."""
         words = ("phone", "wait=550", "unplug", "wait=80")
         run = self.run_second(record(reached=1), "streams=never", "start=3", "ready", *words, *words, *words, "end")
-        self.assertEqual([len(answer["displays"]) for answer in run.answers], [2, 2, 1])
-        self.assertEqual((run.answers[0]["displays"][1]["heightPixels"], "type" in run.answers[0]["displays"][1]), (384, False))
-        other = run.answers[1]["displays"][1]
+        self.assertEqual([len(answer["displays"]) for answer in run.answers], [2, 2, 2])
+        for answer in run.answers:
+            self.assertEqual((answer["displays"][1]["heightPixels"], "type" in answer["displays"][1]), (384, False))   # the first way, each time
+        self.assertEqual(len(run.logged("has NOT asked for its stream: the way of declaring is left as it is")), 3)
+        self.assertFalse(run.logged("the other published way of declaring is used"))
+        self.assertEqual((run.record()["way"], run.record()["reached"], run.record()["fails"]), (1, 1, 0))   # they stayed: nothing counts against the step
+
+    def test_a_record_that_says_the_other_way_is_used_as_it_stands(self):
+        """A record from before version 0.10 may say way 2: that phone is told the other published way, as the record says."""
+        run = self.run_second(record(reached=1, way=2), "streams=never", "start=3", "ready", "phone", "wait=550", "unplug", "wait=80", "end")
+        other = run.answers[0]["displays"][1]
         self.assertEqual((other["heightPixels"], other["type"], other["features"], other["primaryInputDevice"]), (480, 111, 10, 1))
         self.assertEqual(other["initialURL"], "maps:/car/instrumentcluster?showCompass=no&showETA=yes&showSpeedLimit=user")
-        self.assertNotIn("extendedFeatures", run.answers[1])
-        self.assertTrue(run.logged("the other published way of declaring is used for the next phone"))
-        self.assertTrue(run.logged("neither published way brought it"))
-        self.assertEqual((run.record()["way"], run.record()["reached"], run.record()["fails"]), (3, 1, 0))   # they stayed: nothing counts against the step
+        self.assertEqual(run.record()["way"], 2)
 
     def test_whether_a_phone_asked_for_the_stream_is_judged_when_it_has_stayed_and_taken_back_if_it_asks_later(self):
         run = self.run_second(record(reached=1), "streams=never", "start=3", "ready", "phone", "wait=200", "show", "wait=350", "show",
@@ -405,7 +435,40 @@ class TheSteps(Second):
         self.assertTrue(run.logged("has NOT asked for its stream"))
         self.assertTrue(run.logged("has asked for the second screen's stream after all"))
         self.assertEqual(run.record()["way"], 1)                                                   # as it was
-        self.assertIn(2, ways)                                                                     # and in between it was the other one
+        self.assertEqual(set(ways), {1})                                                           # and all the while (from version 0.10)
+
+    def test_what_the_record_holds_against_the_second_screen_is_said_and_the_drivers_word_sets_it_to_nought(self):
+        """From version 0.10 (the reader of 2026-12-31, finding 6). Until then two phones in a row that did not stay, or a piece
+        that switched itself off, ended the second screen for the life of the build and nothing said so. The second keeper now
+        says it where the program's page can read it, and the driver's turning the switch on again sets all of it to nought."""
+        for held, reason in ((dict(fails=2), 1), (dict(tripped=8), 2), (dict(way=3), 3)):
+            with self.subTest(held=held):
+                run = self.run_second(record(reached=1, **held), "start=3", "wait=150", "show", "end", "forgiven", "start=3", "wait=150", "show", "end")
+                ended = [int(found) for found in re.findall(r"(?m)^held against the second screen now: (\d+)", run.text)]
+                self.assertEqual(ended[0], reason)                                             # said by the keeper that found it on record
+                self.assertIn("second_forgiven answers: 1", run.lines)
+                self.assertTrue(run.logged("the driver has switched the map in the driver display on again"))
+                self.assertEqual(ended[-1], 0)
+                rec = run.record()
+                self.assertEqual((rec["fails"], rec["tripped"], rec["way"], rec["reached"]), (0, 0, 1, 1))   # what has held stays
+
+    def test_the_drivers_word_is_taken_only_while_no_second_keeper_runs(self):
+        run = self.run_second(record(reached=1, fails=2), "start=3", "wait=100", "forgiven", "end")
+        self.assertIn("second_forgiven answers: 0", run.lines)
+        self.assertEqual(run.record()["fails"], 2)
+
+    def test_a_keeper_that_stood_down_for_writes_into_a_phone_program_that_has_ended_writes_again_into_the_new_one(self):
+        """From version 0.10 (the reader of 2026-12-31, finding 3). The keeper's clock is written into the piece's table four
+        times a second, and a phone program that has ended refuses every write: three refusals came before the list of
+        programs said that it was gone, and the keeper stood down for the rest of its start, the new phone program too."""
+        # (The phone program is away for longer than the two seconds between the keeper's looks at the list of programs.)
+        run = self.run_second("start=1", "ready", "writes=refused", "wait=900", "show", "programgone", "wait=2600", "writes=taken", "programback", "wait=1500",
+                              "show", "end")
+        self.assertTrue(run.logged("was refused, the last of 3 in a row"))
+        self.assertTrue(run.logged("the writes that were refused were into a phone program that has ended: this start writes again"))
+        stood = [int(found) for found in re.findall(r"(?m)^stood down now: (\d+)", run.text)]
+        self.assertEqual((stood[0], stood[1]), (1, 0))                                         # down for the old phone program, at work in the new one
+        self.assertEqual(len(run.logged("the piece may go to step 1 from now on")), 2)         # and the piece is at work in the new one
 
     def test_a_phone_that_was_told_and_is_gone_before_it_has_stayed_counts_and_after_two_in_a_row_none_is_told(self):
         for gone in (("link", "session", "info", "wait=30", "unplug", "wait=80"),                  # gone before any set-up with streams
@@ -537,6 +600,14 @@ class TheFace(Second):
         self.assertGreaterEqual(run.said("plane led, times"), 2)
         self.assertEqual(run.status["plane"], 0)                              # at the end: the car's own again
         self.assertIn("plane: the car's own", run.lines)
+        self.assertTrue(run.logged("the driver display's plane is asked back for the car (the phone is gone): nothing of this program's stands in it now"))
+
+    def test_the_plane_stays_led_a_moment_after_the_phone_has_gone_and_no_longer(self):
+        """From version 0.10: the face lets what it shows go out when the phone has gone (second_face.c, rule 6), and the plane
+        stays led for that long. A face that goes on saying it has a picture gets that moment and no more."""
+        run = self.run_second(*self.FACE, "leave=400", "unplug", "wait=120", "show", "wait=500", "show", "end")
+        planes = [line for line in run.lines if line.startswith("plane now:")]
+        self.assertEqual(planes[:2], ["plane now: led", "plane now: the car's own"])   # 120 ms after the phone went: still led; back when the moment was over
         self.assertTrue(run.logged("the driver display's plane is asked back for the car (the phone is gone): nothing of this program's stands in it now"))
 
     def test_when_the_face_is_gone_the_plane_goes_back_and_a_face_that_has_drawn_nothing_gets_no_plane(self):

@@ -2462,6 +2462,294 @@ static void copy_pause(const char *text)
     writer_put(&list, "there\t\t\t\tpause: %u s\r\n", seconds);
 }
 
+/* "home" (from version 0.10; the design of that version, section 3): the work of a program that runs with no stick in the
+ * car. It is the one line of the plan that is built in for such a run, between two lines "restore", and no plan from a
+ * stick can hold it. It does what the stick's plans for a phone session told the versions before to do, for as long as the
+ * unit is up, one phone after another, and it is steered by the settings in the program's own folder, which are looked at
+ * anew every second:
+ *
+ *   - "full" on: the keeper of the phone picture is at work, at its highest stage. Switched off, it is ended as soon as no
+ *     phone is connected: nothing in a connection that is under way is changed by a switch.
+ *   - "map" on: the second keeper is at work, at its highest step. Switched off, it is ended at once, and the driver
+ *     display's plane goes back to the car with it.
+ *   - The settings are the driver's own word for what is changed, as RIDGE\write.txt is the stick's.
+ *   - The guard against a start that takes the unit down again and again (home.c): the program's start is one risky moment,
+ *     and a phone that begins to connect is another; a minute after each, this line says that it was lived through.
+ *   - A stick with a folder RIDGE that is seen at three looks in a row ends the line: the stick rules from the next start,
+ *     and what follows the line makes the way back.
+ *
+ * It reads nothing and copies nothing. Every look is a sign of life; a stop ends it. */
+#define HOME_LOOK_MS 1000u
+#define HOME_TRY_AGAIN_MS 30000u /* between two tries to start a keeper that could not be started, to end one, or to make a way back */
+#define HOME_STICK_EVERY 5u      /* the stick is looked for at every fifth look */
+#define HOME_STICK_LOOKS 3u
+#define HOME_HEARD_MS 10000u     /* what the keeper of the phone picture last said of the phone holds for so long while it is not heard */
+#define HOME_SILENT_MS 60000u    /* a keeper that has said nothing for so long is not at work: it is ended when its switch is off */
+int job_at_home;
+u32 home_fault_look;
+static void copy_home(void)
+{
+#if RIDGE_CE
+    Settings set, read;
+    PhoneStatus phone;
+    SecondStatus second;
+    u32 each = wait_step_ms ? wait_step_ms : HOME_LOOK_MS, try_again = wait_step_ms ? wait_step_ms * 4u : HOME_TRY_AGAIN_MS;
+    u32 risk_ms = wait_step_ms ? wait_step_ms * 6u : HOME_RISK_MS;
+    u32 looked = 0, looks = 0, full_tried = 0, map_tried = 0, stick_seen = 0, risk_at = 0, session_before = 1, stream_before = 0;
+    u32 heard_at = 0, session_heard = 1, off_tried = 0, back_tried = 0, full_begun = 0, phone2_away = 3;
+    u32 map_off_tried = 0, risk_tried = 0, safe_tried = 0, anew_tried = 0;
+    int cleared = 0, second_cleared = 0, full_before = -1, map_before = -1, by_stick = 0, set_known = 0, ended_said = 0;
+    int anew_acted = 0, anew_end_said = 0, risk_owed = 0, was_read;
+    memset(&set, 0, sizeof set);
+    change_word_on_stick = 1;
+    /* The start itself is the first risky moment. (A time is kept as it was read, or as 1 where it was nought: one that is
+     * made odd by adding to it lies a millisecond after the clock, and a look in that same millisecond takes the difference
+     * for seven weeks. The first form of this line did that, and said "lived through" at its first look every other time:
+     * found by a test that failed two times of three.) */
+    risk_at = os_ticks();
+    if (!risk_at) risk_at = 1;
+    /* Said in the record by this copy itself: the face that started it wrote the record a moment ago when it is the start the
+     * car made, but one that is started later (a switch turned on, a stick taken out, a copy that went before it) begins long
+     * after the record was last written, and a unit that went down within its first minute would not have been counted. */
+    risk_owed = !home_risk(); /* (one that could not be written now is written at a look that follows) */
+    if (risk_owed) risk_tried = risk_at;
+    /* The second keeper says every five seconds how its stream stands (150 kB an hour in the logs of test T-0022, each line
+     * pushed down to the unit's own storage). In a car that is only driven, a line a minute tells as much. */
+    if (!wait_step_ms) second_times.report = 60000u;
+    log_line("copy: home: no stick is in the car. The settings in the program's own folder are the driver's word for what is changed: the "
+             "keepers are begun and ended by them, and what was changed is put back when this line ends");
+    writer_put(&list, "there\t\t\t\thome: begun\r\n");
+    list_sync();
+    while (!job_should_stop()) {
+        u32 now = os_ticks();
+        if (!looked || now - looked >= each) {
+            u32 session = 1;
+            int fresh = 0;
+            looked = now ? now : 1;
+            looks++;
+            if (home_fault_look && looks == home_fault_look) {
+                log_line("copy: home: (for the tests) a fault on purpose at look %u", looks);
+                *(volatile u32 *)(uptr)12u = looks; /* memory that is not there */
+            }
+            /* The settings as the files say them. A look at which neither file can be read says nothing: what the look before
+             * read holds on (the second reader of 2026-12-31, finding C2: "both on" for one look began the keepers for a second
+             * for a driver who had switched them off). Where none was ever read, both are on: what the program is installed for. */
+            was_read = settings_read(&read);
+            if (was_read || !set_known) {
+                set = read;
+                set_known = 1;
+            }
+            if (set.full != full_before || set.map != map_before) {
+                log_line("copy: home: the settings say: full height %s, the map in the driver display %s%s", set.full ? "on" : "off", set.map ? "on" : "off",
+                         set.map_ended == 1 ? " (switched off by this program)" : set.map_ended == 2 ? " (switched on again by the driver)" : "");
+                full_before = set.full;
+                map_before = set.map;
+                full_tried = map_tried = off_tried = map_off_tried = 0; /* a switch that was turned is acted on now */
+                ended_said = 0;
+            }
+            /* What the keeper of the phone picture says of the phone. Inside a call and its waits the keeper's count stands still
+             * for several seconds (a taking that waits its five seconds, a giving back that waits three), and it is not heard
+             * then: what it last said holds for ten seconds, as the face has it, so that a keeper that is busy is not taken for
+             * a phone that has gone (the second reader of 2026-12-31, finding B1: the first form of this line took it so, ended
+             * the keeper in the middle of a session when its switch was off, and wrote down a risky moment that never was). */
+            if (!phone_running()) {
+                heard_at = 0;
+                session_heard = 1;
+                full_begun = 0;
+            } else if (phone_face_hears(&phone)) {
+                fresh = 1;
+                heard_at = now ? now : 1;
+                session_heard = phone.session ? phone.session : 1;
+            }
+            if (heard_at && (i32)(now - heard_at) < (i32)HOME_HEARD_MS) session = session_heard;
+            /* The keeper of the full height. */
+            if (set.full && !phone_running() && (!full_tried || now - full_tried >= try_again)) {
+                full_tried = now ? now : 1;
+                if (!cleared) { /* every part of the face is tried anew by a start of this work, as by a plan that begins the keeper (os.c) */
+                    part_mark("decode", 0);
+                    part_mark("draw", 0);
+                    part_mark("touch", 0);
+                    cleared = 1;
+                }
+                if (phone_start(KEEP_STAGES)) {
+                    full_begun = now ? now : 1;
+                    writer_put(&list, "there\t\t\t\thome: keep: stage %u\r\n", KEEP_STAGES);
+                } else {
+                    log_line("copy: home: the keeper of the phone picture could not be started: tried again in %u s", try_again / 1000);
+                    writer_put(&list, "failed\t\t\t\thome: keep: the keeper could not be started\r\n");
+                }
+                list_sync();
+            } else if (!set.full && phone_running() && (!off_tried || (i32)(now - off_tried) >= (i32)try_again)) {
+                /* Ended only when the keeper itself says, at this look, that no phone is there; or when it has said nothing at
+                 * all for a minute, and so is not at work. An ending that did not go through is tried again in half a minute.
+                 * (The minute of one that was never heard runs from when it was begun, kept where a turned switch does not set
+                 * it to nought: the third reader of 2026-12-31, finding 2.) */
+                u32 since = heard_at ? heard_at : full_begun;
+                int none = fresh && session_heard <= 1, silent = !fresh && since && (i32)(now - since) >= (i32)HOME_SILENT_MS;
+                if (none || silent) {
+                    off_tried = now ? now : 1;
+                    log_line(none ? "copy: home: full height is switched off and no phone is there: the keeper is ended, with its way back"
+                                  : "copy: home: full height is switched off and the keeper has said nothing for a minute: it is ended, with its way back");
+                    if (!phone_end()) writer_put(&list, "failed\t\t\t\thome: keep: off, and the keeper has not ended\r\n");
+                    else writer_put(&list, phone_on_record() ? "left-on-record\t\t\t\thome: keep: off, and something the keeper changed could not be put back\r\n"
+                                                             : "there\t\t\t\thome: keep: off\r\n");
+                    list_sync();
+                }
+            }
+            /* The second keeper. What its record holds against the second screen (second.c, rule 5: two phones in a row that
+             * were told and did not stay, or a piece that switched itself off) ended the map for the life of the build until
+             * version 0.10, and nothing said so. Now the switch goes to off by this program's own hand, the page says why, and
+             * the driver's turning it on again is the word to try anew. */
+            memset(&second, 0, sizeof second);
+            if (second_running()) second_status(&second);
+            /* The settings' own files are the one place that says who switched the map off and whether the driver has asked for
+             * it anew (jobs.h, Settings.map_ended): nothing of it is kept in this line's own memory, which a write that failed
+             * would leave saying something else than the files (the second reader of 2026-12-31, finding B2). */
+            /* (Cleared only by settings that were read at this look and say something else: at a look that could read
+             * nothing, `set` holds what this line itself put into it: the fourth reader of 2026-12-31, finding 4.) */
+            if (was_read && read.map_ended != 2) anew_acted = anew_end_said = 0;
+            if (anew_acted && !was_read) set.map_ended = 0; /* acted on, and not yet taken out: as at the look before */
+            if (set.map && set.map_ended == 2) {
+                /* The driver's word, turned on the page, also when no work was running at that turn. It is acted on once in
+                 * this life of the line, with no second keeper at work (one that is still there, telling no phone anything, is
+                 * ended first), and then taken out of the settings; a taking out that cannot be written is tried again at every
+                 * look, and until it is written the word counts as acted on here (the third reader of 2026-12-31, finding 3d:
+                 * left standing it shut the program's own switching off out, and was acted on again and again). */
+                Settings acted = set;
+                acted.map_ended = 0;
+                if (!anew_acted && second_running()) {
+                    if (!anew_end_said)
+                        log_line("copy: home: the driver has switched the map on again, and the second keeper that this program had stopped "
+                                 "telling phones with is still at work: it is ended first");
+                    anew_end_said = 1;
+                    second_end();
+                    memset(&second, 0, sizeof second);
+                }
+                if (!anew_acted && !second_running()) {
+                    log_line("copy: home: the driver has switched the map on again after this program had switched it off: what the second "
+                             "keeper's record holds against the second screen is set to nought");
+                    second_forgiven();
+                    anew_acted = 1;
+                    map_tried = 0;
+                }
+                if (anew_acted) {
+                    /* Tried at once, and after that every half minute for as long as it cannot be written. */
+                    if (!anew_tried || (i32)(now - anew_tried) >= (i32)try_again) {
+                        anew_tried = now ? now : 1;
+                        if (settings_write(&acted)) anew_acted = 0, anew_tried = 0;
+                    }
+                    set = acted;
+                }
+            }
+            if (set.map && second.ended && set.map_ended != 2) {
+                /* Written first, and acted on from what is written: a switch that could not be written stays on, with the second
+                 * keeper at work beside it (it tells no phone of a second screen while its record stands so), and is tried again
+                 * at the next look. */
+                Settings off = set;
+                off.map = 0;
+                off.map_ended = 1;
+                if (settings_write(&off)) {
+                    log_line("copy: home: the second keeper's record says that no phone is told of a second screen any more (reason %u): the map in "
+                             "the driver display is switched off by this program, and the page says so", second.ended);
+                    set = off;
+                    map_before = 0;
+                    ended_said = 0;
+                } else if (!ended_said) {
+                    ended_said = 1;
+                    log_line("copy: home: the second keeper's record says that no phone is told of a second screen any more (reason %u), and the "
+                             "switch could not be written off: tried again at every look", second.ended);
+                }
+            }
+            if (set.map && !second_running() && (!map_tried || now - map_tried >= try_again)) {
+                map_tried = now ? now : 1;
+                if (!second_cleared) {
+                    part_mark("second", 0);
+                    second_cleared = 1;
+                }
+                if (second_start(SECOND_STEPS)) {
+                    phone2_away = 3; /* a phone that is there when a second keeper begins is a risky moment, whenever the one before ended */
+                    writer_put(&list, "there\t\t\t\thome: second: step %u\r\n", SECOND_STEPS);
+                } else {
+                    log_line("copy: home: the second keeper could not be started: tried again in %u s", try_again / 1000);
+                    writer_put(&list, "failed\t\t\t\thome: second: the second keeper could not be started\r\n");
+                }
+                list_sync();
+            } else if (!set.map && second_running() && (!map_off_tried || (i32)(now - map_off_tried) >= (i32)try_again)) {
+                map_off_tried = now ? now : 1; /* (an ending that did not go through is tried again in half a minute, not at every look) */
+                log_line("copy: home: the map in the driver display is switched off: the second keeper is ended, with its way back");
+                if (!second_end()) writer_put(&list, "failed\t\t\t\thome: second: off, and the second keeper has not ended\r\n");
+                else writer_put(&list, second_on_record() ? "left-on-record\t\t\t\thome: second: off, and something of it could not be put back\r\n"
+                                                          : "there\t\t\t\thome: second: off\r\n");
+                list_sync();
+            }
+            /* What a keeper that was ended could not put back then stays on record. It is asked for again here every half
+             * minute for as long as that keeper's switch is off, so that the car has its own back as soon as it can be given and
+             * not first when the unit goes down (the second reader of 2026-12-31, finding B7). */
+            if (((!set.full && !phone_running()) || (!set.map && !second_running())) && (!back_tried || (i32)(now - back_tried) >= (i32)try_again)) {
+                back_tried = now ? now : 1;
+                if (!set.map && !second_running() && second_on_record()) {
+                    log_line("copy: home: something of the second keeper's is still on record with its switch off: the way back is asked for again");
+                    second_way_back();
+                }
+                if (!set.full && !phone_running() && phone_on_record()) {
+                    log_line("copy: home: something of the keeper's is still on record with its switch off: the way back is asked for again");
+                    phone_way_back();
+                }
+            }
+            /* The guard: a phone that begins to connect while a keeper is at work is a risky moment. */
+            /* (And with only the map switched on, a phone link that appears: the piece in the phone program handles it, told of
+             * the second screen or not. Until the second keeper said so itself, such a phone was no moment at all: the third
+             * reader of 2026-12-31, seen on the way.) */
+            if ((session_before <= 1 && session >= 2) || (!stream_before && second.stream) || (phone2_away >= 3 && second.phone)) {
+                risk_owed = 1;
+                risk_at = now ? now : 1;
+            }
+            session_before = session;
+            stream_before = second.stream;
+            /* (A phone link counts as new when none was there at three looks in a row: one look of the second keeper's that
+             * does not go through is no phone that went and came.) */
+            if (second.phone) phone2_away = 0;
+            else if (phone2_away < 3) phone2_away++;
+            /* Said at once; where the record cannot be read or written then, asked again every half minute until it says so,
+             * and "lived through" the same (the fourth reader of 2026-12-31, finding 5: not at every look). */
+            if (risk_owed && (!risk_tried || (i32)(now - risk_tried) >= (i32)try_again)) {
+                risk_tried = now ? now : 1;
+                if (home_risk()) risk_owed = 0, risk_tried = 0;
+            }
+            if (risk_at && !risk_owed && (i32)(now - risk_at) >= (i32)risk_ms && (!safe_tried || (i32)(now - safe_tried) >= (i32)try_again)) {
+                safe_tried = now ? now : 1;
+                if (home_safe()) risk_at = 0, safe_tried = 0;
+            }
+            /* The stick. */
+            if (looks % HOME_STICK_EVERY == 0 || stick_seen) {
+                if (paths_find_stick()) {
+                    if (++stick_seen >= HOME_STICK_LOOKS) {
+                        by_stick = 1;
+                        status_home = HOME_WORKS | HOME_STICK;
+                        log_line("copy: home: a stick with a folder RIDGE has been there at %u looks in a row: this work ends here, and the stick rules "
+                                 "from the next start", HOME_STICK_LOOKS);
+                        break;
+                    }
+                } else {
+                    stick_seen = 0;
+                }
+            }
+            status_home = HOME_WORKS | (phone_running() ? HOME_FULL : 0u) | (second_running() ? HOME_MAP : 0u);
+        }
+        job_alive();
+        os_sleep(each < 100u ? each / 4u + 1u : 100u);
+    }
+    /* An end in order, with the unit up: a risky moment that was still open is lived through. (Left open, it stood so until
+     * the unit went down, and the start after that counted a failed start that never was: the same as finding D1 of the
+     * second reader of 2026-12-31, on this copy's side.) */
+    if (risk_at && !risk_owed) home_safe();
+    writer_put(&list, "there\t\t\t\thome: ended%s\r\n", by_stick ? " (a stick with a folder RIDGE is in the car)" : job_should_stop() ? " (asked to stop)" : "");
+    list_sync();
+#else
+    writer_put(&list, "not-on-a-pc\t\t\t\thome\r\n");
+#endif
+}
+
 /* Does the plan hold a line that is this one word and nothing else? */
 static int plan_has(const char *plan, const char *word)
 {
@@ -2562,6 +2850,11 @@ static u32 run_plan(const char *plan)
             carried_out++;
         } else if (word_is(verb, "restore") && !argument[0]) {
             copy_restore();
+            list_sync();
+            carried_out++;
+        } else if (word_is(verb, "home") && !argument[0] && job_at_home) {
+            /* Only in the plan that is built in for a run without a stick (app.c): in any other plan the word is unknown. */
+            copy_home();
             list_sync();
             carried_out++;
         } else if (word_is(verb, "planes") && !argument[0]) {
@@ -2735,7 +3028,8 @@ int copy_run(const wch *plan_file)
     usable = !trouble;
     /* The short report comes first unless a usable plan says where it goes. What it brings back
      * does not depend on the plan being right, or on anything that follows going well. */
-    if (!usable || !plan_has(plan, "report")) report_write();
+    /* (A run without a stick gathers nothing: it writes no report, at the start of every drive, into the unit's own storage.) */
+    if (!job_at_home && (!usable || !plan_has(plan, "report"))) report_write();
     if (job_should_stop()) return COPY_COMPLETE; /* a stop was asked for meanwhile: whoever called sees that */
     if (!os.FindFirstFileW || !os.FindNextFileW || !os.FindClose || !os.CreateFileW) {
         job_note("Systemet mangler funksjoner som trengs for å kopiere.");
@@ -2768,7 +3062,7 @@ int copy_run(const wch *plan_file)
         job_note("Planen hadde ingen linjer som kunne utføres.");
         usable = 0;
     }
-    if (usable && copied == 0 && !job_should_stop() && !given_up) {
+    if (usable && copied == 0 && !job_should_stop() && !given_up && !job_at_home) {
         /* Every line was tried and nothing came of it. That is not a finished copy. Why: either
          * nothing fitted on the stick, or the plan names things this unit does not have. */
         if (copy_no_room)

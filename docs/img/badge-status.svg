@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="186" height="22" viewBox="0 0 186 22" role="img" aria-label="status: working prototype">
-<title>status: working prototype</title>
-<clipPath id="r"><rect width="186" height="22" rx="4"/></clipPath>
-<g clip-path="url(#r)"><rect width="56" height="22" fill="#475569"/><rect x="56" width="130" height="22" fill="#0f172a"/></g>
-<rect x="0.5" y="0.5" width="185" height="21" rx="3.5" fill="none" stroke="#64748b"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="152" height="22" viewBox="0 0 152 22" role="img" aria-label="pre-release: 0.10.0">
+<title>pre-release: 0.10.0</title>
+<clipPath id="r"><rect width="152" height="22" rx="4"/></clipPath>
+<g clip-path="url(#r)"><rect width="80" height="22" fill="#475569"/><rect x="80" width="72" height="22" fill="#0f172a"/></g>
+<rect x="0.5" y="0.5" width="151" height="21" rx="3.5" fill="none" stroke="#64748b"/>
 <g fill="#f8fafc" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle">
-<text x="28.0" y="15">status</text><text x="121.0" y="15" font-weight="600">working prototype</text></g>
+<text x="40.0" y="15">pre-release</text><text x="116.0" y="15" font-weight="600">0.10.0</text></g>
 </svg>

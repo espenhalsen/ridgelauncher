@@ -1,0 +1,50 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-31T00:25:00Z"
+  },
+  "title": "Ridge 0.10: slik blir det",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 2000,
+      "h": 1240,
+      "title": "En tur med Ridge 0.10, klikkbar",
+      "is_interactive": true
+    },
+    "Messages.dc.html": {
+      "x": 0,
+      "y": 1360,
+      "w": 2000,
+      "h": 1360,
+      "title": "Det Ridge sier på skjermen"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Messages.dc.html"
+  ],
+  "notes": {
+    "exact": {
+      "x": 2080,
+      "y": 0,
+      "w": 440,
+      "text": "Ridge-sidene, tekstene og logoens forløp er slik de er bygget (fire meldinger kom til under byggingen: «CarPlay er klar», «Minnepinnen står i», «Ta kabelen ut og inn» for bare kart, og «Ridge venter til neste tur»). Telefonens bilde og bilens egne flater er bare merket som felt: Ridge tegner aldri over dem og etterligner dem ikke.",
+      "fill": "blue"
+    },
+    "unseen": {
+      "x": 2080,
+      "y": 640,
+      "w": 440,
+      "text": "Ikke sett i bilen ennå: hva bilen viser når telefonen kobles til før Ridge er oppe. Meldingen «Ta kabelen ut og inn» er laget for det tilfellet.",
+      "fill": "orange"
+    }
+  },
+  "designSystems": []
+}

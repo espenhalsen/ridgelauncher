@@ -1281,6 +1281,60 @@ class TheCamera(Kept):
         self.assertGreaterEqual(max(at for at, text in said if text == self.TAKEN) - other_at, 1.4, log)
         self.assertEqual(self.record(), {"program": P, "size": 0, "areas": 0, "call": 0})   # and nothing is left on record at the end
 
+    def the_chooser_of_the_drive_modes(self, stage: int, left: int | None = None) -> str:
+        """As the car made it in test T-0021, on its first drive: after a camera at stage 7 the home screen's own last word is
+        "the phone", and it says that word again when something of its own that lay over the screen goes away (the chooser of
+        the drive modes), with the program's view in front and the phone drawing for it."""
+        self.car(count=260)
+        if left is None:
+            self.face(900, 16000)
+        else:
+            self.face(900, left)
+            self.face(left, 16000, large=False)
+        self.unit.at(1200, "phone", "connects")
+        self.unit.at(3600, "home", "says", 0)                        # the camera comes
+        self.unit.at(5200, "home", "says", 3)                        # and goes: "the phone"
+        self.unit.at(9000, "home", "says", 3)                        # the chooser closes: "the phone" once more
+        return self.kept(stage, 15000)
+
+    NOT_THE_PAGE = 'the home screen said "the phone" and this program\'s large view has stood for 3 s since: that is not the car\'s own phone page'
+
+    def test_at_stage_7_the_phones_word_said_again_while_the_view_stands_is_not_taken_for_the_cars_own_page(self):
+        """From version 0.10 (the cure of 2026-12-29; the owner's film of test T-0021: the picture was gone after the chooser of
+        the drive modes, with the phone still drawing). Until then the keeper took that word for the car's own phone page, let
+        the screen go, and never asked again under it. The car's own page and this program's large view are never in front
+        together: after three seconds with the view standing, the word before it is noted again, and nothing else is done."""
+        log = self.the_chooser_of_the_drive_modes(7)
+        own = self.own(log)
+        again = log.index("stand-in: home: says 3", log.index("stand-in: home: says 3") + 10)
+        after = [line for line in self.own(log[again:])]
+        self.assertTrue(any(line.startswith(self.NOT_THE_PAGE) for line in after), log)
+        self.assertNotIn("ours -> idle: the home screen says the car's own phone page is in front: the screen is the car's", own, log)
+        self.assertFalse([line for line in after if line.startswith("ours ->")], log)          # the phone goes on drawing for the program
+        self.assertNotIn(self.PAGE_ASKED, log)
+        # One word is written for it, where the phone program notes the home screen's word, over exactly "the phone".
+        said = log.index("phone: " + self.NOT_THE_PAGE)
+        self.assertEqual([w for w in self.writes(log[again:said + 400]) if w[0] == 0xC2ADC], [(0xC2ADC, 6, 4)], log)
+        self.assertEqual(self.record(), {"program": P, "size": 0, "areas": 0, "call": 0})       # and nothing is left on record at the end
+
+    def test_at_stage_7_that_word_with_the_view_left_is_the_cars_own_page_as_before(self):
+        """The driver has left the program's large view: the home screen's "the phone" is then what it says, and nothing is noted
+        over it."""
+        log = self.the_chooser_of_the_drive_modes(7, left=8000)
+        self.assertFalse(any(line.startswith(self.NOT_THE_PAGE) for line in self.own(log)), log)
+
+    def test_up_to_stage_6_that_word_is_taken_as_it_was(self):
+        """Below stage 7 nothing is noted over the home screen's word: "the phone", said while the phone draws for the program
+        and its large view stands, is the car's own phone page, and the screen is the car's from there."""
+        self.car(count=200)
+        self.face(900, 12000)
+        self.unit.at(1200, "phone", "connects")
+        self.unit.at(5000, "home", "says", 3)
+        log = self.kept(6, 10000)
+        own = self.own(log)
+        self.assertIn("ours -> idle: the home screen says the car's own phone page is in front: the screen is the car's", own, log)
+        self.assertFalse(any(line.startswith(self.NOT_THE_PAGE) for line in own), log)
+
     def test_at_stage_7_a_camera_that_ends_on_another_word_is_ended_by_that_word_as_before(self):
         # The home screen says "other" when the camera goes. The phone program has "the phone" noted (this program's), so the
         # word is something new to it, as it would have been without this program: the car takes the screen. Nothing of this

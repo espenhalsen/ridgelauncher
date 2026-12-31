@@ -177,7 +177,7 @@ static const struct {
     {640, 480, 30, 110, 83, 10, 1, 1, 88, 42, 464, 370, 0, "maps:/car/instrumentcluster?showCompass=no&showETA=yes&showSpeedLimit=user"},
 };
 
-struct second_times second_times = {10, 20, 3000, 20000, 5000, 1000, 2000, 5000, 2000, 1000};
+struct second_times second_times = {10, 20, 3000, 20000, 5000, 1000, 2000, 5000, 2000, 1000, 600};
 
 /* ---- the hand on the phone program (this file's own: the keeper's is the keeper's thread's) ---- */
 
@@ -197,6 +197,7 @@ static struct {
     int stood_down;  /* something was not as this file knows it, or writes were refused: nothing more is written but the way back */
     int back;        /* the way back is being made */
     u32 refused;     /* writes refused in a row */
+    int down_by_refusals; /* it stood down for refused writes and nothing else: a phone program that has ended refuses every write */
     u32 block;       /* where the piece lies in the phone program; nought: not placed */
     int placed;      /* 1 placed; -1 it could not be */
     u32 level;       /* what the switch was last written to */
@@ -545,8 +546,9 @@ static int write(uptr at, const void *values, u32 n)
     }
     if (++second.refused >= REFUSALS_MOST && !second.stood_down) {
         second.stood_down = 1;
-        log_line("second: a write at %P was refused, the last of %u in a row (error %u): NOTHING MORE IS WRITTEN by this start but the way back", at,
-                 REFUSALS_MOST, os.GetLastError ? os.GetLastError() : 0);
+        second.down_by_refusals = 1;
+        log_line("second: a write at %P was refused, the last of %u in a row (error %u): NOTHING MORE IS WRITTEN into this phone program by this "
+                 "start but the way back", at, REFUSALS_MOST, os.GetLastError ? os.GetLastError() : 0);
     }
     return 0;
 }
@@ -719,6 +721,20 @@ static int block_ready(void)
         /* An earlier start of this program set a block aside in this same phone program. */
         int ours = record.piece == PIECE_IMAGE_SUM ? block_is_ours(record.block) : 0;
         if (ours < 0) return 0; /* it could not be read now: not known, and looked at again */
+        if (!ours && record.piece == PIECE_IMAGE_SUM) {
+            /* The record names this build's own piece, and what lies at its place does not read as that piece. A block that was
+             * written whole reads as ours for as long as its phone program lives, and one that was not never had a pointer led
+             * or its switch raised: so this is another phone program with the number of the one on record, as after a start of
+             * the unit (the record lies in storage and outlives it; in a car that is switched off with the phone in, it says
+             * "led" at every such start). Nothing of ours is in this phone program: the record is dropped and NOTHING IS WRITTEN
+             * by it (the reader of 2026-12-31, finding 2: until version 0.10 the switch was set to nought by the address on
+             * record, over a word that need not be ours). */
+            log_line("second: the record names this program's own piece at %x, and what lies there in this phone program is not that piece: the record "
+                     "is of a phone program that is gone (the unit has started anew since), and is dropped; nothing is written by it", record.block);
+            record.program = record.block = record.piece = record.led = 0;
+            record.property = record.made = record.setup = record.switch_at = 0;
+            record_save();
+        }
         if (ours && second.stood_down) return 0;
         if (ours) {
             second.block = record.block;
@@ -736,9 +752,9 @@ static int block_ready(void)
                      second.block);
             return 1;
         }
-        /* Another piece than this program's lies there: an earlier build's, or nothing that reads as ours. Rule 7: its place is
-         * not written over while its pointers are on record as led; rule 8 comes first, from the record. */
-        if (record.led || record.switch_at) {
+        /* Another piece than this program's lies there: an earlier build's. Rule 7: its place is not written over while its
+         * pointers are on record as led; rule 8 comes first, from the record. */
+        if (record.block && (record.led || record.switch_at)) {
             if (!everything_back()) {
                 if (!second.older_said)
                     log_line("second: the record names another piece than this program's, at %x, whose pointers may still be led, and they could "
@@ -748,8 +764,9 @@ static int block_ready(void)
             }
         }
         if (second.stood_down) return 0; /* (the way back of an older piece is made by a start that has stood down as well; nothing new is placed by it) */
-        log_line("second: the record names a block at %x that holds another piece than this program's: it is left where it is, switched off and "
-                 "with no pointer led to it, and another block is set aside", record.block);
+        if (record.block)
+            log_line("second: the record names a block at %x that holds another piece than this program's: it is left where it is, switched off and "
+                     "with no pointer led to it, and another block is set aside", record.block);
         record.switch_at = 0;
     }
     if (second.stood_down) return 0;
@@ -941,6 +958,7 @@ static struct {
     u32 given_then, in_vain; /* the face's count of pictures its decoder took, at its last asking; askings since with that count standing */
     int led, off;            /* led by this start; left alone by this start */
     int phone;               /* a phone link's object was there at that look */
+    u32 gone_at;             /* when it was last seen to have gone; nought: it is there, or was never there */
     int back_said;
 } plane;
 
@@ -978,12 +996,19 @@ static void plane_follows(u32 now, int looked)
     int alive = 0, answer, want = 0;
     /* A phone is there while the last look that went through found a phone link's object; half a second with no look that goes
      * through, and it counts as gone. */
+    int had_phone = plane.phone, leaving;
     if (looked) {
         plane.phone = link.server != 0;
         plane.phone_at = now ? now : 1;
     } else if (plane.phone && now - plane.phone_at >= 500) {
         plane.phone = 0;
     }
+    /* From version 0.10 the face lets what it shows go out when the phone has gone, a step darker at a time (second_face.c, rule
+     * 6): the plane stays led for that long, and no longer, after the phone was last there. The face says "nothing to show"
+     * when it is done, and the plane goes back at that word as before. */
+    if (plane.phone) plane.gone_at = 0;
+    else if (had_phone) plane.gone_at = now ? now : 1;
+    leaving = !plane.phone && plane.led && plane.gone_at && now - plane.gone_at < second_times.leave;
     if (m) {
         if (m->face_count != plane.face_count) {
             /* A face begins to count: what the meeting place says of pictures is an older face's until this one has drawn. */
@@ -1010,8 +1035,9 @@ static void plane_follows(u32 now, int looked)
         }
         turn = m->turn;
         address = m->surface[m->front & 1u];
-        why = !alive ? "the face is gone, and its memory with it" : !plane.phone ? "the phone is gone" : !address ? "the face has nothing to show there" : why;
-        want = alive && plane.phone && second.allowed >= SECOND_SHOWS && address && turn != plane.floor && !plane.off;
+        why = !alive ? "the face is gone, and its memory with it" : !plane.phone && !leaving ? "the phone is gone"
+                     : !address ? "the face has nothing to show there" : why;
+        want = alive && (plane.phone || leaving) && second.allowed >= SECOND_SHOWS && address && turn != plane.floor && !plane.off;
     }
     if (!want) {
         plane_back(now, why);
@@ -1309,11 +1335,12 @@ static void way_judged(const Seen *s)
     if (link.way_changed || !link.declared_at || !link.streams_at || SINCE(count_second) || record.way > 2) return;
     link.way_was = record.way;
     link.way_changed = 1;
-    record.way = record.way >= 2 ? 3 : 2;
-    record_save();
-    log_line("second: this phone was told of the second screen, stayed, and has NOT asked for its stream: %s",
-             record.way == 2 ? "the other published way of declaring is used for the next phone that is plugged in"
-                             : "neither published way brought it; the second screen is declared no more");
+    /* From version 0.10 the way of declaring is left as it is. Until then one phone that did not ask set the other published
+     * way for every phone after it, and a second such phone ended the second screen for the build: that other way has never
+     * run in a car (the owner's phone asked under the first in every drive of test T-0022), and it would have gone live by
+     * itself, decided by a phone nobody knows (the reader of 2026-12-31, finding 7). */
+    log_line("second: this phone was told of the second screen, stayed, and has NOT asked for its stream: the way of declaring is left as it is "
+             "(way %u), and the next phone is told the same", record.way);
 }
 
 /* The piece's clock at one of its firsts, counted from when this file first saw the phone link; -1: the piece never set it. */
@@ -1337,7 +1364,8 @@ static void follow(const Seen *s, u32 now)
     stream_stands = t->stream_up && t->session && s->session == t->session && s->session_word == PIECE_UP;
     if (t->tripped && !second.tripped_said) {
         second.tripped_said = 1;
-        second.level = 0; /* the piece has set its own switch to nought; it is not raised again by this start */
+        table_put(level, 0); /* the piece has set its own switch to nought; a raise of ours that crossed its trip is taken back here */
+        second.level = 0;    /* and it is not raised again by this start */
         second.stood_down = 1;
         if (record.tripped != t->tripped) {
             record.tripped = t->tripped; /* rule 5: on record, for the starts after this one */
@@ -1509,10 +1537,24 @@ static void level_follows(const Seen *s)
  * its own (an earlier build's). One whole word, inside the block on record, that holds a step now. 1 when it holds nought. */
 static int switch_off_on_record(void)
 {
-    u32 holds = 0, nought = 0;
+    u32 holds = 0, nought = 0, mark = 0;
+    int memory;
     if (!record.switch_at) return 1;
-    if ((record.switch_at & 3) || record.switch_at < record.block || record.switch_at - record.block >= BLOCK_BYTES) return 0;
-    if (memory_is(record.switch_at, 4, BLOCK_BELOW) != 1 || !get_word(record.switch_at, &holds)) return 0;
+    if ((record.switch_at & 3) || record.switch_at < record.block + 8u || record.switch_at - record.block >= BLOCK_BYTES) return 0;
+    /* Only where a piece's table stands around it: its mark, two words in front of the switch in every build's table
+     * (inside/piece.h). */
+    memory = memory_is(record.switch_at - 8u, 12, BLOCK_BELOW);
+    if (memory < 0) return 0; /* the system could not be asked: looked at again */
+    if (memory == 1 && (!get_word(record.switch_at, &holds) || !get_word(record.switch_at - 8u, &mark))) return 0;
+    if (!memory || mark != PIECE_MARK) {
+        /* No piece's table stands there: the phone program is another one than the record's, with its number (as after a start
+         * of the unit), or the memory was given back. A word there is not ours to write, whatever it holds (the reader of
+         * 2026-12-31, finding 2: until version 0.10 a word that held 1, 2 or 3 was set to nought). */
+        log_line("second: the way back: no piece's table stands at the switch on record (at %x): its phone program is gone; nothing is written "
+                 "there, and the switch is taken off the record", record.switch_at);
+        record.switch_at = 0;
+        return 1;
+    }
     if (!holds) return 1;
     if (holds > PIECE_CLEARS) return 0; /* no step stands there: it is no switch of this program's, and is not written */
     return write(record.switch_at, &nought, 4) && get_word(record.switch_at, &holds) && !holds;
@@ -1540,6 +1582,17 @@ static int everything_back(void)
     u32 waited, own_property, own_made, own_setup;
     int a = PUT_HELD, b = PUT_HELD, c = PUT_HELD;
     if (prog.proven != 1 || prog.library != 1) return !record.led;
+    if (!second.block && record.program == prog.id && record.block && record.piece == PIECE_IMAGE_SUM && block_is_ours(record.block) == 0) {
+        /* The record names this build's own piece, and what lies at its place in this phone program is not that piece: the
+         * record is of a phone program that is gone, with this one's number (block_ready says why that is what it means).
+         * Nothing of ours is in this phone program: nothing is written, and the record is dropped. */
+        log_line("second: the way back: the record names this program's own piece at %x, and what lies there in this phone program is not that "
+                 "piece: the record is of a phone program that is gone, and is dropped; nothing is written by it", record.block);
+        record.program = record.block = record.piece = record.led = 0;
+        record.property = record.made = record.setup = record.switch_at = 0;
+        record_save();
+        return 1;
+    }
     second.back = 1;
     own_property = prog.base + AT_ORIGINAL_PROPERTY, own_made = prog.base + AT_ORIGINAL_SESSION, own_setup = prog.base + AT_ORIGINAL_SETUP;
     /* The switch first: from here the piece passes everything on, and its reader ends. This start's own piece, and the one the
@@ -1617,6 +1670,16 @@ static u32 one_turn(u32 now, int *looked)
         second.block = 0;
         second.placed = 0;
         second.level = 0;
+        /* A phone program that has ended refuses every write, and our clock is written into the piece's table four times a
+         * second: three refusals come before the list of programs says that it is gone. That standing down was for the old
+         * phone program; for the new one everything is begun anew, this as well (the reader of 2026-12-31, finding 3). One that
+         * stood down for anything else stays so. */
+        second.refused = 0;
+        if (second.down_by_refusals) {
+            second.down_by_refusals = 0;
+            second.stood_down = 0;
+            log_line("second: the writes that were refused were into a phone program that has ended: this start writes again, into the new one");
+        }
         if (record.program && record.program != prog.id) {
             record.program = record.block = record.piece = record.led = 0;
             record.property = record.made = record.setup = record.switch_at = 0;
@@ -1861,10 +1924,31 @@ static void status_out(void)
     second.status.placed = second.placed;
     second.status.stood_down = second.stood_down;
     second.status.way = record.way;
+    second.status.ended = record.fails >= 2 ? 1u : record.tripped ? 2u : record.way >= 3 ? 3u : 0u;
+    second.status.phone = second.running && plane.phone ? 1u : 0u;
+    second.status.unknown = prog.proven == -1 || prog.library == -1 ? 1u : 0u;
     if (m) {
         m->status = second.status;
         m->keeper_count++;
     }
+}
+
+/* The driver's own word to try anew (second.h). */
+int second_forgiven(void)
+{
+    if (second.running) return 0;
+    record_load();
+    if (record.fails || record.tripped || record.way != 1 || record.telling) {
+        log_line("second: the driver has switched the map in the driver display on again: what the record held against the second screen is set "
+                 "to nought (%u phones in a row that did not stay; the piece switched off for reason %u; the way of declaring %u)", record.fails,
+                 record.tripped, record.way);
+        record.fails = 0;
+        record.tripped = 0;
+        record.telling = 0;
+        record.way = 1;
+        record_save();
+    }
+    return !record.fails && !record.tripped && record.way == 1;
 }
 
 void second_status(SecondStatus *out)

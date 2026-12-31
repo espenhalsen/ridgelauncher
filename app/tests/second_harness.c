@@ -27,6 +27,8 @@
  *   older          an earlier build's piece lies in the phone program, in a block of its own, its switch at step 2
  *   older=led      the same, and the phone link's two pointers and its session's one hold that piece's entries when they are made
  *   older=noswitch the same as older, and what stands at the place a record names as its switch is no step
+ *   older=nomark   the same as older, and no piece's table stands around that switch: its mark is not in front of it
+ *   leave=MS       how long the plane stays led after the phone has gone (here nought unless this says otherwise)
  *   plane=left     a start of the program before this one left the driver display's plane led, and on record
  *   nomeeting      the meeting place with the face cannot be had
  *   alone=MS       how long the piece goes on without a look of the keeper's (here three seconds unless this says otherwise)
@@ -35,6 +37,7 @@
  *   start=N        the plan's line "second N"
  *   end            "second off", or the plan's end
  *   wayback        the plan's line "restore", with no second keeper running
+ *   forgiven       the driver's word to try anew (version 0.10), with no second keeper running
  *   link           the phone link's object is made (a phone is plugged in)
  *   link=slow      the same, its two pointers filled 40 ms after the object is there
  *   session        the phone's first set-up: the session is made (after the pointers are led, or after 300 ms)
@@ -947,6 +950,13 @@ static void show_state(void)
     put(" setup="), put(!words(CLIENT_AT + 4) ? "none" : c == L(O_ORIGINAL_SETUP) ? "library" : block && c == block + PIECE_IMAGE_ENTRY_SETUP ? "piece" : c == OLD_SETUP ? "older" : "other");
     put("\n");
     if (told.older) say("the older piece's switch: ", words(OLD_SWITCH));
+    put(plane_now[0] == CAR_FIRST && plane_now[1] == CAR_SECOND ? "plane now: the car's own\n" : "plane now: led\n");
+    {
+        SecondStatus now;
+        second_status(&now);
+        say("held against the second screen now: ", now.ended);
+        say("stood down now: ", (u32)now.stood_down);
+    }
     if (table) {
         put("table:");
 #define SHOW(field) put(" " #field "="), put_number(table->field, 10)
@@ -1019,6 +1029,7 @@ void second_test_start(void)
     second_times.look = 2, second_times.idle = 3, second_times.hold = 80, second_times.came_up = 400, second_times.report = 150;
     second_times.alone = 3000, second_times.face_gone = 300, second_times.back_again = 100;
     second_times.ask_first = 100, second_times.ask_again = 300; /* (the piece serves an asking at its next look: a quarter of a second at most) */
+    second_times.leave = 0; /* unless a word says otherwise: the plane goes back the moment the phone is gone, as most tests take it */
     if (*p == '"') {
         for (p++; *p && *p != '"'; p++) {
         }
@@ -1052,10 +1063,12 @@ void second_test_start(void)
         }
         else if (word_is(p, "older=led", &q)) told.older = told.older_led = 1;
         else if (word_is(p, "older=noswitch", &q)) told.older = 2;
+        else if (word_is(p, "older=nomark", &q)) told.older = 3;
         else if (word_is(p, "plane=left", &q)) plane_record = 1, plane_now[0] = plane_now[1] = FACE_FIRST;
         else if (word_is(p, "older", &q)) told.older = 1;
         else if (word_is(p, "nomeeting", &q)) told.nomeeting = 1;
         else if (word_is(p, "alone=", &q)) second_times.alone = number_from(&q);
+        else if (word_is(p, "leave=", &q)) second_times.leave = number_from(&q);
         else if (word_is(p, "plane=givesup", &q)) plane_gives_up = 1;
         else if (word_is(p, "planeback=refused", &q)) plane_back_refused = 1;
         else if (word_is(p, "planeback=taken", &q)) plane_back_refused = 0;
@@ -1078,10 +1091,14 @@ void second_test_start(void)
                 made = 1;
                 program_made();
                 if (told.older) *word_at(OLD_SWITCH) = told.older == 2 ? 0x00012345u : 2;
+                /* A piece's table stands around its switch: its mark two words in front of it (inside/piece.h). "older=nomark":
+                 * what the record names as a switch holds a step, and no piece's table stands around it. */
+                if (told.older) *word_at(OLD_SWITCH - 8) = told.older == 3 ? 0x00000007u : PIECE_MARK;
             }
             if (word_is(p, "start=", &q)) say("second_start answers: ", (u32)second_start(number_from(&q)));
             else if (word_is(p, "end", &q)) say("second_end answers: ", (u32)second_end());
             else if (word_is(p, "wayback", &q)) say("second_way_back answers: ", (u32)second_way_back());
+            else if (word_is(p, "forgiven", &q)) say("second_forgiven answers: ", (u32)second_forgiven());
             else if (word_is(p, "link=slow", &q)) a_link(1);
             else if (word_is(p, "link", &q)) a_link(0);
             else if (word_is(p, "session=early", &q)) a_session(1), a_first_setup();
@@ -1138,7 +1155,7 @@ void second_test_start(void)
     put("status:");
 #define STATUS(field) put(" " #field "="), put_number((u32)status.field, 10)
     STATUS(allowed), STATUS(level), STATUS(reached), STATUS(placed), STATUS(led), STATUS(stood_down), STATUS(tripped), STATUS(way), STATUS(stream);
-    STATUS(messages), STATUS(pictures), STATUS(cleared), STATUS(bad), STATUS(lost), STATUS(width), STATUS(height), STATUS(plane);
+    STATUS(messages), STATUS(pictures), STATUS(cleared), STATUS(bad), STATUS(lost), STATUS(width), STATUS(height), STATUS(plane), STATUS(ended);
     put("\n");
     WORLD_UNLOCK();
     show_state();

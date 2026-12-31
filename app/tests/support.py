@@ -393,7 +393,10 @@ class Unit:
         the output folder is the last one named, which is the second copy's.
         """
         (self.folder / "standin.txt").write_text("\n".join(self.lines) + "\n", encoding="utf-8")
-        done = subprocess.run([str(STANDIN), "--unit", str(self.folder), *args], capture_output=True, timeout=timeout)
+        # From version 0.10 a start that finds no stick begins work that lasts for as long as the unit is up, and a made-up
+        # unit is never switched off: unless the test says how long, that work is asked to stop after a second and a half.
+        home = () if "--home-longest-ms" in args else ("--home-longest-ms", "1500")
+        done = subprocess.run([str(STANDIN), "--unit", str(self.folder), *home, *args], capture_output=True, timeout=timeout)
         log = done.stdout.decode("utf-8", "replace")
         self.outs = [self.real(found) for found in re.findall(r"output folder (.+?)\r?\n", log)]
         return done.returncode, log, (self.outs[-1] if self.outs else None)

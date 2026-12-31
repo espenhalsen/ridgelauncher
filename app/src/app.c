@@ -9,7 +9,7 @@
  * function to do any of that with (os_api.inc). It looks for the stick, does the work the stick
  * asks for, writes everything to the stick, and ends:
  *
- *   no stick with a folder RIDGE      nothing at all; not a file is written anywhere
+ *   no stick with a folder RIDGE      from version 0.10 the program is at home (at_home, further down)
  *   RIDGE\auto.txt on the stick       the copy: RIDGE\plan.txt if there is one, or the built-in plan
  *   no such file                      the system report and the two long lists
  *
@@ -51,6 +51,12 @@
  *   --hung-ms N                work that shows no sign of life for N milliseconds is asked to stop (300000 otherwise)
  *   --longest-ms N             work that is not done after N milliseconds is asked to stop (an hour and a half otherwise)
  *   --hold-longest-ms N        the same for the part of the work that lasts through a phone session (fourteen hours otherwise)
+ *   --home-longest-ms N        the same for the work of a program that runs with no stick (which has no longest time otherwise)
+ *   --home-again-ms N          a face without a stick starts a working copy anew N milliseconds after the one before (30000 otherwise)
+ *   --home-back                the working copy of a program without a stick puts back what was changed and does nothing else: the
+ *                              word the face hands the one copy it starts when the program has come to rest
+ *   --home-fault-look N        the work of a program without a stick faults on purpose at its N-th look (never otherwise)
+ *   --home-fault-silent        and leaves out its last word in the record of starts, as a copy that is ended from outside does
  *
  * The build that runs the unit's code on a PC against a made-up unit (tests/standin.c) takes
  * --job, --plan, --stop-at and --hung-ms too, and --beat-ms N for how often the line in the log
@@ -76,12 +82,17 @@ void gl_emulation_install(void); /* tests/gl_emulation.c */
 
 static struct {
     int selftest, built_in, day, show, stopping, work, fault, target;
+    int home;             /* with --work: the copy that does the work of a program without a stick (from version 0.10) */
     u32 target_moves;     /* for the tests of the copy that lets itself be changed: 1 its numbers, 2 its instruction, 3 both change by themselves */
     i32 job, screen, fake;
     u32 idle_ms, stop_at; /* stop_at is one more than the number given, so that 0 means "not given" */
     u32 hung_ms;          /* in place of HUNG_MS, for the tests */
     u32 longest_ms;       /* in place of LONGEST_MS, for the tests */
     u32 hold_longest_ms;  /* in place of HOLD_LONGEST_MS, for the tests */
+    u32 home_longest_ms;  /* for the tests: the work of a program without a stick is asked to stop after so long (in a car it has no longest time) */
+    u32 home_again_ms;    /* in place of HOME_WORK_AGAIN_MS, for the tests */
+    int home_back;        /* the working copy without a stick only makes the way back (the face's word to it; app.c, home_looked) */
+    int home_fault_silent; /* for the tests: a working copy that faults says nothing in the record of starts */
     u32 beat_ms;          /* in place of BEAT_MS, for the tests */
     u32 stay_ms;          /* in place of STAY_MS, for the tests; one more than the number given */
     u32 look_ms;          /* in place of STICK_LOOK_MS, for the tests */
@@ -149,6 +160,7 @@ static void read_options(void)
         if (wstr_eq_nocase(word, L"--work")) option.work = 1;
         else if (wstr_eq_nocase(word, L"--fault")) option.fault = 1; /* with --work: the copy that proves the guard */
         else if (wstr_eq_nocase(word, L"--target")) option.target = 1; /* with --work: the copy that is started to be changed */
+        else if (wstr_eq_nocase(word, L"--home")) option.home = 1; /* with --work: the copy that works with no stick in the car */
 #if RIDGE_STANDIN
         else if (wstr_eq_nocase(word, L"--unit")) p = next_word(p, word, PATH_CAP); /* the made-up unit's folder: read by tests/standin.c */
         else if (wstr_eq_nocase(word, L"--target-moves")) option.target_moves = number_after(&p); /* with --target, for the tests of that copy */
@@ -161,6 +173,11 @@ static void read_options(void)
         else if (wstr_eq_nocase(word, L"--hung-ms")) option.hung_ms = number_after(&p);
         else if (wstr_eq_nocase(word, L"--longest-ms")) option.longest_ms = number_after(&p);
         else if (wstr_eq_nocase(word, L"--hold-longest-ms")) option.hold_longest_ms = number_after(&p);
+        else if (wstr_eq_nocase(word, L"--home-longest-ms")) option.home_longest_ms = number_after(&p);
+        else if (wstr_eq_nocase(word, L"--home-again-ms")) option.home_again_ms = number_after(&p);
+        else if (wstr_eq_nocase(word, L"--home-back")) option.home_back = 1;
+        else if (wstr_eq_nocase(word, L"--home-fault-silent")) option.home_fault_silent = 1;
+        else if (wstr_eq_nocase(word, L"--home-fault-look")) home_fault_look = number_after(&p);
         else if (wstr_eq_nocase(word, L"--beat-ms")) option.beat_ms = number_after(&p);
         else if (wstr_eq_nocase(word, L"--wait-ms")) wait_step_ms = number_after(&p);
         else if (wstr_eq_nocase(word, L"--stick-go-ms")) stick_go_ms = number_after(&p);
@@ -300,7 +317,7 @@ static void first_lines(i32 missing)
  *
  * The car's interface starts this program when its tile is touched, and may for all that is known
  * start it at other times too. So every start is harmless and cheap, whatever started it:
- * without the stick it does nothing and writes nothing; work that is done is never done again
+ * without the stick it is at home from version 0.10 (at_home, below); work that is done is never done again
  * by itself, and work that was cut short is tried again only as often as the stick allows; and it always ends by itself, with code 0. The one the interface started hands the
  * work to a second copy of this same file and leaves within seconds, so that the work does not
  * hang on what the interface does with a program that shows nothing and answers nothing. */
@@ -579,6 +596,10 @@ static int work_begun; /* a piece of work was started from this program, in the 
 static void leaving_after_fault(void)
 {
     part_fault_marks(); /* which part of the face a call was being made into, for the next face (os.c) */
+    /* A working copy without a stick that does the work: its last word in the record of starts (home.c says what for). Before
+     * the mark of a working copy goes: the face that sees the mark gone reads that word (the fifth reader of 2026-12-31,
+     * finding 4). */
+    if (job_at_home && !option.home_back && !option.home_fault_silent) home_risk_now();
     not_running();
     if (work_begun) leave_word(L"ended.txt", "cut short by a fault\r\n");
 }
@@ -596,6 +617,7 @@ static char hold_plan[4096];
 /* Where the piece of work in hand stands, for the record that the face reads (status.c). */
 static i32 phase_now(void)
 {
+    if (job_at_home && job.kind == JOB_HOLD) return PHASE_HOME;
     if (job.kind == JOB_HOLD) return job.waiting ? PHASE_WAIT_PHONE : job.waiting_stick ? PHASE_WAIT_STICK : PHASE_SESSION;
     if (job.kind == JOB_BRING) return PHASE_BRING;
     return PHASE_WORK;
@@ -906,7 +928,8 @@ static int start_second_copy(void)
 {
     static wch arguments[PATH_CAP + 40];
     PROCESS_INFO made;
-    int proof = copy_words[6] != 0 && copy_words[7] != 0;
+    int at_home = copy_words[6] != 0 && copy_words[7] != 0 && copy_words[9] == 'h'; /* --work --home: the working copy of a program without a stick */
+    int proof = !at_home && copy_words[6] != 0 && copy_words[7] != 0;
     int target = proof && copy_words[9] == 't'; /* --work --target: the copy that lets itself be changed (change.inc) */
     if (!os.CreateProcessW || !path_self[0]) return 0;
     wstr_copy(arguments, countof(arguments), copy_words);
@@ -914,7 +937,8 @@ static int start_second_copy(void)
     memset(&made, 0, sizeof made);
     /* the line comes before the call */
     log_line(target ? "starting a copy of this program that is to be changed on purpose"
-                    : proof ? "starting a copy of this program that faults on purpose" : "starting a second copy of this program");
+                    : proof ? "starting a copy of this program that faults on purpose"
+                            : at_home ? "starting a working copy of this program" : "starting a second copy of this program");
     if (!os.CreateProcessW(path_self, arguments, NULL, NULL, 0, 0, NULL, NULL, NULL, &made)) {
         log_line("a second copy could not be started, error %u", os.GetLastError ? os.GetLastError() : 0);
         return 0;
@@ -993,17 +1017,14 @@ static int guard_proven(void)
     return known > 0;
 }
 
-static int guard_proof(void)
+/* The made fault itself: a copy of this program is started that faults on purpose, and is waited for. 1 when it was told of
+ * its fault first and ended itself. -1 when no such copy was started at all: the system said no to the start, and nothing was
+ * proven either way. (Until version 0.10 this was the middle of guard_proof; from that version a start without a stick
+ * proves the guard as well, with its words in the program's own folder: home_proof.) */
+static int made_fault_held(void)
 {
     static ThreadStart start;
     u32 began, code = 0xFFFFFFFFu;
-    if (earlier.proven) return 1;
-    if (!os.WaitForSingleObject || !os.GetExitCodeProcess || !os.CloseHandle) {
-        log_line("the guard cannot be proven here: the system lacks a function to wait for a program with");
-        return 0;
-    }
-    log_line("before the first face with this stick the guard is proven: a copy of this program is started that faults on purpose");
-    leave_word(L"proving.txt", "a made fault began here\r\n");
     copy_words = L"--work --fault ";
     copy_kept = NULL;
     second_copy = 1;
@@ -1014,7 +1035,7 @@ static int guard_proof(void)
     copy_words = L"--work ";
     if (second_copy != 2 || !copy_kept) {
         log_line("the copy that was to prove the guard could not be started: the guard is not proven");
-        return 0;
+        return second_copy == 3 ? -1 : 0; /* (one whose start has not come back may yet run: that is no "never started") */
     }
     if (os.WaitForSingleObject(copy_kept, PROOF_WAIT_MS) != 0) {
         log_line("the copy that was to prove the guard had not ended after %u ms: the guard is not proven", PROOF_WAIT_MS);
@@ -1028,6 +1049,19 @@ static int guard_proof(void)
         return 0;
     }
     log_line("proven: the copy faulted, was told first, and ended itself with code %u; nothing else went down", FAULT_CODE);
+    return 1;
+}
+
+static int guard_proof(void)
+{
+    if (earlier.proven) return 1;
+    if (!os.WaitForSingleObject || !os.GetExitCodeProcess || !os.CloseHandle) {
+        log_line("the guard cannot be proven here: the system lacks a function to wait for a program with");
+        return 0;
+    }
+    log_line("before the first face with this stick the guard is proven: a copy of this program is started that faults on purpose");
+    leave_word(L"proving.txt", "a made fault began here\r\n");
+    if (made_fault_held() <= 0) return 0;
     leave_word(L"proven.txt", "the guard held\r\n");
     return 1;
 }
@@ -1561,6 +1595,573 @@ static int show_attempt(void)
     return 0;
 }
 
+/* ==== at home: a start with no stick in the car (from version 0.10) ====
+ *
+ * Until version 0.10 a start that found no stick did nothing. From this version it does what the design of that version says
+ * (docs/plans/2026-12-31-version-0.10-design.md, sections 3 to 5): the start the car made shows the program's page and starts
+ * a working copy, which carries out the plan that is built in for this (copy.c, the line "home"): the keeper of the full
+ * height and the second keeper, as the settings in the program's own folder say, for as long as the unit is up. A stick with
+ * a folder RIDGE that is in the car rules as before, and this part is never reached.
+ *
+ * What takes the place of the stick's own counts and words:
+ *   - the guard against a start that takes the unit down again and again (home.c): the record of starts is judged here,
+ *     before anything else is done, by the start the car made and by no other;
+ *   - the proof of the guard against this program's own faults, once for each installing, with its two words in the
+ *     program's own folder (home_proof);
+ *   - the log of each such start, in a folder of its own in the hold, of which the newest twenty are kept and no more than
+ *     eight megabytes (os.c, hold_trim); a stick that is put in later gets them, as it gets everything the hold holds. */
+static int home_now = HOME_GO;   /* what this start made of the record of starts */
+static u32 home_started_at;      /* when this start last started a working copy, by the unit's count; nought: never */
+static u32 home_starts;          /* how many it has started */
+static u32 home_risk_at;         /* a risky moment of this start's own that has not been said to be lived through; nought: none */
+static u32 home_known_at;        /* since when this start has known of a working copy, started by it or found alive; nought: it knows of none */
+static int home_alive_seen;      /* that copy's mark has been seen since then */
+static u32 home_gone_at;         /* since when that mark, once seen, has not been there; nought: it is there, or was never seen */
+static int home_stick_seen;      /* a stick with a folder RIDGE was in the car at the last look at which that copy lived: one that ends then ends in order */
+#define HOME_GONE_MS 5000u       /* a working copy that is gone is judged when it has been gone for so long: a unit that is going down takes its
+                                  * programs one after another, and the face is gone before this is over */
+static int home_back_owed;       /* the program has come to rest by a working copy that went: one more is to be started, which only makes the way back */
+static int home_back_known;      /* the working copy this start knows of is that one: its ending is nothing to count */
+static u32 home_safe_tried;      /* when "lived through" was last asked of a record that could not be read or written then */
+static int home_wordless;        /* the working copy this start knows of is gone without a word of its own: judged once more, later */
+#define HOME_WORK_AGAIN_MS 30000u /* between two working copies started by one face */
+#define HOME_WORK_STARTS 4u       /* and how many one face starts at most */
+static const char home_plan[] = "restore\nhome\nrestore\n";
+static const char home_back_plan[] = "restore\n"; /* for a program that rests: what was changed is put back, and nothing else is done */
+
+static void home_word(const wch *name, const char *word)
+{
+    HANDLE file = data_create(name);
+    if (file == BAD_HANDLE) return;
+    file_write(file, word, (u32)str_len(word));
+    out_close(file);
+}
+
+/* The proof of the guard (guard_proof, above) for a program without a stick: made once for each installing, before the
+ * first page is shown. 1: proven, now or by an earlier start. A proof that began and did not come to its end is the last:
+ * no page is shown without a stick after it, and nothing is done. */
+/* Does the word that a made fault began stand? It does not when it was taken back: written over with the word that no copy
+ * was started. (Written over and not removed: this program removes nothing but what it holds in its hold, and a test keeps
+ * it to that one call.) A word that is there and cannot be read stands. */
+static const char proof_taken_back[] = "taken back";
+static int home_proving_stands(void)
+{
+    char text[40];
+    i32 n;
+    if (!data_there(L"proving.txt")) return 0;
+    n = data_load(L"proving.txt", text, (i32)sizeof text - 1);
+    return !(n >= (i32)sizeof proof_taken_back - 1 && memcmp(text, proof_taken_back, sizeof proof_taken_back - 1) == 0);
+}
+
+static int home_proof(void)
+{
+    int held;
+    if (data_there(L"proven.txt")) return 1;
+    if (home_proving_stands()) {
+        log_line("an earlier proof of the guard without a stick did not come to its end: no face is shown without a stick");
+        return 0;
+    }
+    if (!os.WaitForSingleObject || !os.GetExitCodeProcess || !os.CloseHandle) {
+        log_line("the guard cannot be proven here: the system lacks a function to wait for a program with");
+        return 0;
+    }
+    log_line("before the first face without a stick the guard is proven: a copy of this program is started that faults on purpose");
+    home_word(L"proving.txt", "a made fault began here\r\n");
+    if (!home_proving_stands()) { /* (not "is the file there": after a word that was taken back it is, and says the other thing) */
+        log_line("the word that a proof begins could not be written in the program's own folder: the guard is not proven");
+        return 0;
+    }
+    held = made_fault_held();
+    if (held < 0) {
+        /* No copy was started, so no made fault began: the word that one did is taken back, and the start after this one
+         * tries anew. Left standing it would keep every page away for good, for a start that the system could not make at one
+         * busy moment (the second reader of 2026-12-31, finding B5). */
+        home_word(L"proving.txt", "taken back: no copy was started, so no made fault began\r\n");
+        log_line(home_proving_stands() ? "no copy was started, and the word that a proof began could not be taken back"
+                                       : "no copy was started, so no made fault began: the word that one did is taken back, and the next start tries anew");
+        return 0;
+    }
+    if (!held) return 0;
+    home_word(L"proven.txt", "the guard held\r\n");
+    return 1;
+}
+
+/* A working copy for the work without a stick, started from a thread of its own, as the one for a stick is. `back`: the one
+ * that only makes the way back, for a program that has come to rest. 1 when the call that starts it has gone out.
+ *
+ * The start is a risky moment, and it is said in the record here, before the copy is started: the first line of every
+ * working copy is the way back for what the copy before it left, and that writes into the car's phone program before the
+ * line "home" says anything itself (the third reader of 2026-12-31, finding 1). */
+static int home_work_start(const char *why, int back)
+{
+    static ThreadStart start;
+    if (second_copy == 1) return 0; /* the call that starts one has not come back: no second one beside it */
+    /* (Not for the copy that only makes the way back: the count that rested the program is written, and stands whatever
+     * happens next. Its word goes in front, where this program's own words are read: behind the car's five words nothing is
+     * read at all, and the first form of this line put it there: the fourth reader of 2026-12-31, finding 3.) */
+    if (!back) home_risk();
+    log_line("home: %s: a working copy is started", why);
+    if (back)
+        copy_words = L"--work --home --home-back ";
+    else
+        copy_words = L"--work --home ";
+    copy_kept = NULL;
+    second_copy = 1;
+    start.run = second_copy_thread;
+    start.argument = NULL;
+    if (!os_thread(&start)) {
+        second_copy = 3;
+        log_line("no thread could be started to start the working copy from");
+    }
+    home_started_at = os_ticks();
+    if (!home_started_at) home_started_at = 1; /* (kept as read, or 1 where it was nought: never a millisecond after the clock; copy.c says why) */
+    home_known_at = home_started_at;
+    home_alive_seen = 0;
+    home_gone_at = 0;
+    home_wordless = 0;
+    home_stick_seen = 0;
+    home_back_known = back;
+    home_starts++;
+    return 1;
+}
+
+static int home_state_asked(void)
+{
+    return home_now;
+}
+
+/* The driver turned a switch on the page. It is written at once and used by the working copy within a second (copy.c). A
+ * map that this program had switched off itself and that the driver switches on again is the driver's word to try anew. */
+static void home_setting_turned(int which, int on)
+{
+    Settings set;
+    if (settings_read_tried(&set) < 0) {
+        /* There, and not to be read now: written anew from "both on" they would begin the keeper of a switch the driver has
+         * off. Nothing is written; the page shows what holds, and the driver turns once more. */
+        log_line("home: the driver turned a switch, and the settings cannot be read now: nothing is written");
+        return;
+    }
+    if (which == 0) {
+        set.full = on != 0;
+    } else {
+        /* A map that this program switched off itself, switched on by the driver: the word to try anew goes into the record
+         * itself ("ended 2"), where the work finds it whenever it comes to look, also work that is first started by this turn
+         * (the second reader of 2026-12-31, finding B2). Switched off again before the work has acted on it, it is what it was. */
+        set.map_ended = !set.map_ended ? 0 : on ? 2 : 1;
+        set.map = on != 0;
+    }
+    log_line(settings_write(&set) ? "home: the driver has switched %s %s" : "home: the driver switched %s %s, and the setting could not be written",
+             which == 0 ? "the full height" : "the map in the driver display", on ? "on" : "off");
+}
+
+static void home_start_again_asked(void)
+{
+    if (home_now == HOME_GO) return;
+    if (!home_again()) {
+        /* A program that cannot keep its record of starts changes nothing in the car: it goes on resting. */
+        log_line("home: the driver asks the program to start again, and the record of starts cannot be written: the program goes on resting");
+        return;
+    }
+    home_now = HOME_GO;
+    home_risk_at = os_ticks();
+    if (!home_risk_at) home_risk_at = 1;
+    home_starts = 0;
+    home_started_at = 0;
+    home_back_owed = 0;
+    home_safe_tried = 0;
+    /* (A working copy that is known is left known, as what it is: pressed while the copy that only makes the way back is at
+     * work, the button made this start take that copy for an ordinary one, and count its ending: the fifth reader of
+     * 2026-12-31, finding 3.) */
+    if (!home_known_at && !work_mark_there()) {
+        home_alive_seen = 0;
+        home_gone_at = 0;
+        home_stick_seen = 0;
+        home_back_known = 0;
+        home_wordless = 0;
+    }
+    log_line("home: the driver asks the program to start again: the count of failed starts is at nought");
+}
+
+/* The record of a working copy without a stick, read whole: looked at a few times, since a look can meet it half written. */
+static int home_record_of_work(Status *s)
+{
+    int have = 0;
+    i32 tries;
+    for (tries = 0; tries < 6 && !have; tries++) {
+        if (tries) os_sleep(60);
+        memset(s, 0, sizeof *s);
+        have = status_read(s);
+    }
+    return have && s->home;
+}
+
+/* Did the working copy this start knew of end in order? It did when a stick with a folder RIDGE ended it (the face has seen
+ * that stick), or when its own record, written since this start came to know of it, says that it came to its end by itself. */
+static int home_work_ended_in_order(void)
+{
+    Status s;
+    if (home_stick_seen) return 1;
+    if (!home_record_of_work(&s)) return 0;
+    if ((i32)(s.ticks - home_known_at) < 0 || (i32)(os_ticks() - s.ticks) < 0) return 0; /* a record from before, or from an earlier
+                                                                                          * stretch of the unit being up: it says
+                                                                                          * nothing of this one */
+    return s.phase == PHASE_DONE || s.phase == PHASE_STOPPED;
+}
+
+/* A working copy this start knew of is gone. One that a stick ended, or that came to its end by itself, ended in order. Any
+ * other ended on a fault of its own, or never began its work: the unit did not go down with it, so no start would ever count
+ * it, and until this was written it was started anew, with both keepers, four times by every face and anew at every drive
+ * (the second reader of 2026-12-31, finding B4). It counts as a start that failed. After two in a row the program rests, as
+ * after two starts that took the unit down, and one more working copy is started, which finds the record so and only puts
+ * back what was changed. `leaving`: the start is on its way out, and starts nothing. */
+static void home_work_gone(int leaving)
+{
+    Status s;
+    int was_back = home_back_known, never_came = !home_alive_seen, in_order = was_back || home_work_ended_in_order();
+    /* Its own record of the work says that it ended, and not in order. (Not one that a stick ended: a stick that is pulled
+     * out while everything is brought out to it leaves that word as well, and that is no fault of the work's.) */
+    int said_failed = !was_back && !in_order && home_record_of_work(&s) && (i32)(s.ticks - home_known_at) >= 0 &&
+                      (i32)(os_ticks() - s.ticks) >= 0 && s.phase == PHASE_FAILED && !(s.home & HOME_STICK);
+    u32 again = option.home_again_ms ? option.home_again_ms : HOME_WORK_AGAIN_MS, gone_for = again < HOME_GONE_MS ? again : HOME_GONE_MS;
+    /* Asked a second time, half a minute after the first, and this start still lives. (By the time, and not by the question
+     * having been asked before: a start that leaves in between asks as well, and is to say nothing.) */
+    int late = home_wordless && home_gone_at && (i32)(os_ticks() - home_gone_at) >= (i32)(gone_for + again);
+    u32 failed;
+    /* Counted on a word, not on the mark being gone: the copy's own last word in the record of starts (it ended on a fault
+     * of its own), or its own record of the work saying that it ended and not in order, or that it never came at all.
+     *
+     * A working copy that was there and is gone without a word was ended from outside, or went in a way that left it no
+     * word (a fault inside the function that is told of faults; the one try of the word meeting a file in use). The first
+     * may be the unit going down, taking its programs one after another: a face that outlives the working copy by seconds
+     * must then neither count a drive that ended as drives do, nor start another working copy and write that start down as
+     * a risky moment (with the count kept from one drive to the next, two such endings would rest the program; the sixth
+     * reader of 2026-12-31, finding 1, and seen by the writer the same hour). So nothing is done at all, and the question
+     * is asked once more half a minute later: a face that still lives then was not in a unit that was going down, and the
+     * copy is counted then, as any other that went out of order (the same reader, finding 3). How the unit takes its
+     * programs down has not been seen; this rule does not lean on it either way. */
+    if (!was_back && !in_order && !never_came && !said_failed && !late && !home_gone_said()) {
+        if (!leaving) {
+            home_wordless = 1; /* it stays known, so that nothing is started beside the question */
+            log_line("home: the working copy is gone without a word of its own: nothing is counted and nothing is started now; asked again in "
+                     "half a minute, if this start still lives then");
+        }
+        return;
+    }
+    home_known_at = 0;
+    home_alive_seen = 0;
+    home_gone_at = 0;
+    home_stick_seen = 0;
+    home_back_known = 0;
+    home_wordless = 0;
+    if (was_back) {
+        /* However it ended: the program rests already, and its count is written. Counted once more, a way back that could not
+         * be made whole would take the count to where a start the car makes shows nothing, with the unit never having gone
+         * down (the fourth reader of 2026-12-31, finding 1). What it could not put back is on record, for the next way back. */
+        log_line("home: the working copy that only made the way back has ended");
+        return;
+    }
+    if (in_order) {
+        log_line("home: the working copy has ended in order");
+        return;
+    }
+    failed = home_failed_now(); /* (counted once, and written as over: home.c says why) */
+    if (late) log_line("home: the working copy that went without a word is still gone, and this start still lives: the unit was not going down");
+    log_line("home: the working copy is gone, and neither a stick nor its own end in order took it: counted as a start that failed, %u in a row", failed);
+    if (failed < HOME_PAUSE_AT || home_now != HOME_GO) return;
+    home_now = HOME_PAUSED;
+    if (leaving) {
+        log_line("home: the program rests until the driver asks it to start again");
+        return;
+    }
+    log_line("home: the program rests until the driver asks it to start again: one more working copy is started, which only puts back what was changed");
+    home_back_owed = 1; /* started at the look that follows, and asked for again there for as long as the call cannot go out */
+}
+
+/* At every look of the face. A risky moment of this start's own is said to be lived through when no working copy does so
+ * (copy.c); and a working copy is started when one is wanted and none lives: the driver switched something on, asked a
+ * program that rested to start again, or took a stick out; or the one before it is gone. */
+static void home_looked(void)
+{
+    Settings set;
+    u32 now = os_ticks(), again = option.home_again_ms ? option.home_again_ms : HOME_WORK_AGAIN_MS;
+    u32 gone_for = again < HOME_GONE_MS ? again : HOME_GONE_MS; /* (the tests' shorter time) */
+    int working = work_mark_there();
+    if (working) {
+        if (!home_known_at) {
+            home_known_at = now ? now : 1;
+            if (home_now != HOME_GO) home_back_known = 1; /* found alive while the program rests: the one that only makes the way back */
+        }
+        home_alive_seen = 1;
+        home_gone_at = 0;
+        home_wordless = 0;
+        home_stick_seen = path_stick[0] != 0;
+    } else if (home_alive_seen && !home_gone_at) {
+        home_gone_at = now ? now : 1;
+    }
+    /* Gone: its mark was seen and has not been there for five seconds; or it was started so long ago and its mark never
+     * came. Judged before this start says anything of its own about the record of starts. (Not at the first look that
+     * misses the mark: when the unit goes down its programs go one after another, and a face that outlived the working
+     * copy by a moment would count a failed start that was none.) */
+    if (!working && home_known_at &&
+        (home_wordless ? (i32)(now - home_gone_at) >= (i32)(gone_for + again)
+                       : home_gone_at ? (i32)(now - home_gone_at) >= (i32)gone_for : !home_alive_seen && (i32)(now - home_known_at) >= (i32)again))
+        home_work_gone(0);
+    if (home_back_owed && !working && !home_known_at && home_work_start("the program rests", 1)) home_back_owed = 0;
+    if (home_risk_at && (i32)(now - home_risk_at) >= (i32)(wait_step_ms ? wait_step_ms * 6u : HOME_RISK_MS)) { /* (the tests' shorter time, as in copy.c) */
+        if (!working && !home_known_at) {
+            /* Nobody else says it. A record that cannot be read or written now is asked for again five seconds later, not at
+             * every look: a look is on the thread that answers the car (the fourth reader of 2026-12-31, finding 5). */
+            if (!home_safe_tried || (i32)(now - home_safe_tried) >= 5000) {
+                home_safe_tried = now ? now : 1;
+                if (home_safe()) home_risk_at = 0, home_safe_tried = 0;
+            }
+        } else {
+            home_risk_at = 0; /* a working copy that does the work says it itself, a minute after its own start (copy.c) */
+        }
+    }
+    if (home_now != HOME_GO || working || home_known_at) return;
+    if (home_starts >= HOME_WORK_STARTS || (home_started_at && (i32)(now - home_started_at) < (i32)again)) return;
+    if (path_stick[0]) return; /* a stick with a folder RIDGE is in the car (the face looks every two seconds): it rules from the next start */
+    settings_read(&set);
+    if (!set.full && !set.map) return;
+    home_work_start("no working copy lives, and the settings ask for one", 0);
+}
+
+static void home_face_came_up(void)
+{
+    leave_word(L"faced.txt", "the face came up whole\r\n");
+}
+
+/* On every way out of a start without a stick. The start is a risky moment, and its record says "not lived through" until
+ * someone says otherwise: the working copy, a minute after its own start, or this start's face, a minute after its own.
+ * A start that leaves before its minute is over and leaves no working copy behind (the program rests; both switches are
+ * off; the car ended the face when the phone's picture came up in the car's own page) has ended in order with the unit up:
+ * said here. Left unsaid, the record stood "not lived through" until the unit went down hours later, and the next start
+ * counted a failed start that never was; two such, and a driver who had only switched both off was told that the last two
+ * drives had not ended as they should (the second reader of 2026-12-31, finding D1). */
+static void home_left(void)
+{
+    if (work_mark_there()) return; /* a working copy is left behind: the record is that copy's to write */
+    if (home_known_at) {
+        /* A working copy this start knew of is not there, and has not been judged. Gone for five seconds: judged here, as at
+         * a look. Gone in these last moments, with this start on its way out as well: the unit may be going down, and
+         * nothing is said. Started so lately that its mark has not come yet: it may still come, and writes the record itself. */
+        if (home_gone_at && os_ticks() - home_gone_at >= HOME_GONE_MS) home_work_gone(1);
+        return;
+    }
+    if (!home_risk_at) return;
+    home_safe(); /* (after a working copy that went out of order was counted, the record says "over" already and its count stands) */
+    home_risk_at = 0;
+    log_line("home: this start ends in order, with the unit up and no working copy left behind: its risky moment is lived through");
+}
+
+/* 1 always: the start is dealt with here. */
+static int at_home(i32 missing)
+{
+    static FaceTold about;
+    HomeRecord before, after;
+    Settings set;
+    Status s;
+    int working = work_mark_there(), went, record_read;
+    u32 trimmed, began;
+    if (!guarded || !path_data[0]) {
+        stay();
+        return 1;
+    }
+    if (working) {
+        /* Whose working copy is it? One that does a stick's work and lives through a phone session is not this part's: what
+         * a start may do beside it is session_face's to say, and it has said no. The record has to say "at home" and to be
+         * of these last seconds: the file keeps what the last working copy without a stick wrote, and a stick's work that
+         * writes no record of its own would be taken for that one by a record of any age (the second reader of 2026-12-31,
+         * finding B6). A record whose time lies after the clock is from an earlier stretch of the unit being up. */
+        i32 age = home_record_of_work(&s) ? (i32)(os_ticks() - s.ticks) : -1;
+        if (age < 0 || age >= (i32)(SESSION_STALE_S * 1000u)) {
+            stay();
+            return 1;
+        }
+    }
+    trimmed = hold_trim(HOME_MARKER, HOME_FOLDERS, HOME_BYTES);
+    if (out_begin_hold()) {
+        leave_word(HOME_MARKER, "a run without a stick\r\n");
+        log_bound(HOME_LOG_BYTES / 2u);
+        log_attach_file(out_create(L"ridge.log"));
+    }
+    first_lines(missing);
+    log_line("started by the car's interface with no stick in the car: the program is at home%s", working ? "; a working copy of it is at work already" : "");
+    if (working && home_record_read(&before) && before.failed >= HOME_PAUSE_AT) {
+        home_now = HOME_PAUSED; /* (the copy at work is the one that only puts back what was changed) */
+        log_line("home: the record of starts says that the program rests (%u failed in a row)", before.failed);
+    }
+    if (trimmed)
+        log_line("%u folders of earlier starts without a stick were removed from the program's own folder: the newest %u are kept, and %u kB of them at most",
+                 trimmed, HOME_FOLDERS, HOME_BYTES >> 10);
+    record_read = working ? 0 : home_record_read_tried(&before);
+    if (!working && record_read < 0) {
+        /* There, and not to be read: not "no record". This is the one place that decides the count, and a count of nought
+         * written over a record that says something else would be the guard forgetting what it knew (the fourth reader of
+         * 2026-12-31, finding 7). The program rests, and writes nothing over it; the page's button writes the record anew. */
+        home_now = HOME_PAUSED;
+        log_line("home: the record of starts is there and cannot be read: the program rests, and starts no working copy");
+    } else if (!working) {
+        int had = record_read > 0;
+        u32 unit = home_unit_now(), ticks = os_ticks();
+        int written;
+        home_now = home_judge(had ? &before : NULL, unit, ticks, &after);
+        written = home_record_write(&after);
+        home_risk_at = ticks ? ticks : 1;
+        if (!had)
+            log_line("home: no record of earlier starts without a stick: this is the first");
+        else
+            log_line("home: the record of the start before this one: %u failed in a row; its last risky moment was %s, in %s", before.failed,
+                     before.safe ? "lived through" : "not lived through", home_unit_anew(&before, unit, ticks) ? "an earlier stretch of the unit being up"
+                                                                                                                 : "this stretch of the unit being up");
+        if (had && before.gone == 2u)
+            log_line("home: a working copy said as its last word that it was ending on a fault of its own, and nobody had counted it: counted here");
+        log_line("home: %u failed starts in a row now%s", after.failed,
+                 home_now == HOME_GO ? "" : home_now == HOME_PAUSED ? ": the program rests, and starts no working copy until the driver asks it to"
+                                                                    : ": the program rests");
+        if (had && before.gone == 2u && home_now != HOME_GO && !home_unit_anew(&before, unit, ticks)) {
+            /* That copy went in this same stretch of the unit being up, and what it changed stands in the car's phone program
+             * with no keeper beside it. The program rests; the one working copy that only puts back what was changed is
+             * started all the same, at the face's first look (the sixth reader of 2026-12-31, finding 2). */
+            home_back_owed = 1;
+            log_line("home: it went in this stretch of the unit being up: one working copy is started, which only puts back what was changed");
+        }
+        if (!written && home_now == HOME_GO) {
+            /* The guard against a start that takes the unit down again and again is this record. A program that cannot write
+             * it would never count such a start: it rests, and changes nothing (the second reader of 2026-12-31, finding B5). */
+            home_now = HOME_PAUSED;
+            log_line("home: the record of starts cannot be written: the program rests, and starts no working copy");
+        }
+        if (home_now == HOME_NOTHING) {
+            if (ticks < HOME_OWN_START_MS) {
+                log_line("home: this start came %u s after the unit's own, by the car itself: nothing is shown; a touch of the tile shows the page", ticks / 1000);
+                home_left(); /* nothing is done, so nothing of this start is left to live through */
+                log_line("leaving, code 0");
+                log_close();
+                stay();
+                return 1;
+            }
+            home_now = HOME_PAUSED; /* a touch of the tile: the page, with its button */
+        }
+    }
+    if (!home_proof()) {
+        log_line("no face is shown, and nothing is done");
+        home_left();
+        log_line("leaving, code 0");
+        log_close();
+        stay();
+        return 1;
+    }
+    settings_read(&set);
+    log_line("home: the settings say: full height %s, the map in the driver display %s%s", set.full ? "on" : "off", set.map ? "on" : "off",
+             set.map_ended == 1 ? " (switched off by this program)" : set.map_ended == 2 ? " (switched on again by the driver)" : "");
+    if (!working && home_now == HOME_GO && (set.full || set.map)) {
+        home_work_start("the settings ask for the work", 0);
+        /* Seen to be there before the face is shown, as a second copy for a stick is; if it is not, the face looks for it again. */
+        for (began = os_ticks(); os_ticks() - began < SECOND_WAIT_MS && second_copy != 3 && !work_mark_there();) os_sleep(20);
+        if (work_mark_there()) log_line("the working copy is there after %u ms", os_ticks() - began);
+        else log_line("the working copy has given no sign of itself in %u ms", os_ticks() - began);
+    }
+    memset(&about, 0, sizeof about);
+    about.home = 1;
+    about.large = 1;
+    about.came_up = home_face_came_up;
+    about.large_began = large_began;
+    about.large_held = large_held;
+    about.left = face_left;
+    about.home_state = home_state_asked;
+    about.home_setting = home_setting_turned;
+    about.home_start_again = home_start_again_asked;
+    about.home_look = home_looked;
+    leave_word(L"facing.txt", "a face began here\r\n");
+    went = face_run(handed_over, &about);
+    log_line(went ? "the face has ended" : "no face was shown");
+    home_left();
+    log_line("leaving, code 0");
+    log_close();
+    if (!went) stay(); /* whatever keeps starting this does so no more than three times a minute */
+    return 1;
+}
+
+/* The working copy of a program without a stick: the plan that is built in for it, into a folder of its own in the hold, for
+ * as long as the unit is up. It ends when it is asked to, or when a stick with a folder RIDGE is in the car; what the unit
+ * holds is then brought out to that stick at once, this copy's own log with it. */
+static int work_at_home(i32 missing)
+{
+    u32 began = os_ticks();
+    i32 first_state;
+    int left_behind, changed;
+    job_at_home = 1;
+    status_wanted = 1;
+    status_home = HOME_WORKS;
+    status_begin();
+    first_lines(missing);
+    log_line("this is the working copy of a program without a stick, started by the start the car made: it does what the settings in the program's own "
+             "folder say, until the unit goes down or a stick with a folder RIDGE is in the car");
+    os_selfcheck_logged(50);
+    job_plan_text = home_plan;
+    {
+        /* A program that rests has one thing left to do: put back what was changed (app.c, home_looked: the face starts this
+         * copy once, when the second working copy in a row has ended out of order). */
+        HomeRecord r;
+        int had = home_record_read_tried(&r);
+        if (had > 0 && r.failed >= HOME_PAUSE_AT) {
+            job_plan_text = home_back_plan;
+            log_line("the record of starts says that the program rests (%u failed in a row): this copy puts back what was changed and does nothing else",
+                     r.failed);
+        } else if (option.home_back) {
+            /* The face's own word, for a rest that the record could not be made to say (the third reader of 2026-12-31, 3b). */
+            job_plan_text = home_back_plan;
+            log_line("this copy was started to put back what was changed and to do nothing else: the program rests");
+        } else if (had < 0) {
+            job_plan_text = home_back_plan; /* (the same reader, 3c: a record that cannot be read is no word to begin the keepers) */
+            log_line("the record of starts is there and cannot be read: this copy puts back what was changed and does nothing else");
+        }
+    }
+    job_by_stick = 0;
+    if (!job_start(JOB_HOLD)) {
+        log_line("the work could not be started");
+        job_plan_text = NULL;
+        log_close();
+        not_running();
+        return 0;
+    }
+    work_begun = 1;
+    status_tell_now(PHASE_HOME);
+    /* No longest time: the work is as long as the unit is up. (The tests give one, since a made-up unit is never switched off.) */
+    left_behind = stay_with_the_work(began, option.home_longest_ms ? option.home_longest_ms : 0xFFFFFFFFu);
+    first_state = job.state;
+    log_line("leaving home: the work is in state %d after %u s", job.state, (os_ticks() - began) / 1000);
+    leave_word(L"ended.txt", end_word(left_behind));
+    if (!left_behind) job_plan_text = NULL; /* work that was left behind may still be reading its plan */
+    changed = something_left_changed();
+    if (!left_behind && paths_find_stick()) {
+        log_line("a stick with a folder RIDGE is in the car: what the unit holds is brought out to it");
+        log_bound(0); /* the log goes on in a file on the stick, which takes what comes */
+        status_tell_now(PHASE_BRING);
+        left_behind = bring_part(0);
+    }
+    status_home = HOME_WORKS | (path_stick[0] ? HOME_STICK : 0u);
+    status_tell_now(left_behind || first_state == JOB_FAILED || changed ? PHASE_FAILED : first_state == JOB_STOPPED ? PHASE_STOPPED : PHASE_DONE);
+    log_close();
+    not_running();
+    return 0;
+}
+
+/* A start with the stick in that finds a working copy without a stick at work: that copy ends by itself once it has seen the
+ * stick at three looks (copy.c), makes its way back and brings out what the unit holds. Waited for here, so that one touch of
+ * the tile with the stick in is enough. 1: a copy is still at work. */
+#define HOME_ENDS_MS 45000u
+static int home_work_still_there(void)
+{
+    Status s;
+    u32 began = os_ticks();
+    if (!home_record_of_work(&s)) return 1; /* not one of those: a stick's own working copy, as before */
+    while (work_mark_there() && os_ticks() - began < (option.stay_ms ? option.stay_ms - 1 : HOME_ENDS_MS)) os_sleep(100);
+    return work_mark_there();
+}
+
 static int without_a_screen(i32 missing)
 {
     i32 allowed;
@@ -1573,11 +2174,13 @@ static int without_a_screen(i32 missing)
         u32 began;
         paths_init(NULL);
         if (!path_stick[0]) {
-            /* No stick: nothing is asked for, nothing is done, and nothing is written anywhere; but for the face
-             * while a working copy lives through a phone session and says that one may be shown (session_face). */
-            if (!session_face(missing)) stay();
+            /* No stick. Until version 0.10: nothing is asked for, nothing is done, and nothing is written anywhere; but for
+             * the face while a working copy lives through a phone session and says that one may be shown (session_face).
+             * From version 0.10 the program is then at home, and does by itself what the stick's plans told it to (at_home). */
+            if (!session_face(missing)) at_home(missing);
             return 0;
         }
+        if (busy) busy = home_work_still_there(); /* a working copy without a stick ends by itself when it sees the stick */
         look_at_earlier_starts();
         allowed = works_allowed();
         anew = works_anew();
@@ -1700,6 +2303,7 @@ static int without_a_screen(i32 missing)
         }
         if (taken) return 0;
         paths_init(NULL);
+        if (option.home) return work_at_home(missing); /* the working copy of a program without a stick: whether a stick has come since is its plan's to see */
         if (path_stick[0]) look_at_earlier_starts();
         if (!path_stick[0]) {
             not_running();

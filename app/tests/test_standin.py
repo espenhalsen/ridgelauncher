@@ -271,18 +271,24 @@ class TheBuiltInPlan(Standin):
         self.assertIn('0x00000003 0x48410002 "" "" 0:3:1:0:0x19:2', log)
         self.assertIn("job: ended in state 2", log)
 
-    def test_without_a_stick_nothing_is_done_and_nothing_is_written_anywhere(self):
+    def test_without_a_stick_nothing_is_read_and_nothing_is_written_outside_the_programs_own_folder(self):
+        """Until version 0.10: nothing was done and nothing written anywhere. From version 0.10 a start without a stick does
+        the work that is built in for it (tests/test_standin_home.py); what stands from the old rule is that it gathers
+        nothing, and that nothing outside its own data folder is made, changed or removed."""
         unit = support.Unit()
         self.addCleanup(unit.close)
         typical(unit)
         before = support.tree_state(unit.root)
-        folders = {str(p) for p in unit.root.rglob("*") if p.is_dir()}
         code, log, out = unit.start()
         self.assertEqual(code, 0, log)
-        self.assertIsNone(out)
-        self.assertNotIn("Ridgelauncher", log)                                               # not a line: there is nowhere to keep one
-        self.assertEqual(support.tree_state(unit.root), before)
-        self.assertEqual({str(p) for p in unit.root.rglob("*") if p.is_dir()}, folders)
+        self.assertIn("the program is at home", log)
+        self.assertNotIn("job: copy", log)
+        self.assertNotIn("report:", log)
+        after = support.tree_state(unit.root)
+        self.assertEqual({name: state for name, state in after.items() if "\\data\\" not in "\\" + name + "\\"}, before)
+        made = {p.name for p in unit.root.rglob("*") if p.is_file()} - {Path(name).name for name in before}
+        self.assertLessEqual(made, {"home.txt", "home.2.txt", "proving.txt", "proven.txt", "status.txt", "at-home.txt", "ridge.log", "files.tsv",
+                                    "ended.txt", "facing.txt", "second.txt", "second.2.txt", "phone.txt", "phone.2.txt"})
 
     def test_without_auto_txt_the_stick_gets_the_report_and_the_lists_and_no_copy(self):
         unit = support.Unit()

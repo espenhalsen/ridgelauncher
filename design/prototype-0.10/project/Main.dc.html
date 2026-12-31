@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<title>En tur med Ridge 0.10</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 2000px; height: 1240px; box-sizing: border-box; padding: 32px; display: flex; flex-direction: column; gap: 24px; background: #020617; color: #f8fafc; font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif">
+
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<p style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Ridge 0.10 · En tur i bilen</p>
+<p style="margin: 0; font-size: 20px; line-height: 28px; color: #cbd5e1">Trykk deg gjennom turen. Knappene på Ridge-siden virker også.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid #64748b">
+<sc-for list="{{ steps }}" as="step" hint-placeholder-count="4">
+<button onClick="{{ step.go }}" aria-pressed="{{ step.pressed }}" style="min-height: 72px; min-width: 220px; padding: 0 20px; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{ step.ink }}; background: {{ step.bg }}; border: 0; border-left: 1px solid {{ step.rule }}; transition: background 120ms, color 120ms">{{ step.label }}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="flex: 1; min-height: 0; display: flex; gap: 32px">
+
+<div style="width: 1136px; display: flex; flex-direction: column; gap: 16px">
+<p style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Førerdisplay</p>
+
+<div style="position: relative; width: 1136px; height: 440px; box-sizing: border-box; background: #000000; border: 1px solid #64748b; overflow: hidden">
+<div style="position: absolute; left: 248px; top: 8px; width: 640px; height: 32px; display: flex; align-items: center; justify-content: center; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #475569">Bilens tegn</div>
+<div style="position: absolute; left: 248px; top: 40px; width: 640px; height: 378px; overflow: hidden; background: #000000">
+<div aria-hidden="{{ dd.carHidden }}" style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: #1e293b; opacity: {{ dd.carO }}; transition: opacity {{ dd.carT }} cubic-bezier(0.25,0.46,0.45,0.94)">
+<p style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #cbd5e1">Bilens kart</p>
+<p style="margin: 0; font-size: 20px; line-height: 28px; color: #94a3b8">Bilen tegner dette selv.</p>
+</div>
+<div aria-hidden="{{ dd.mapHidden }}" style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: #3b82f6; opacity: {{ dd.mapO }}; transition: opacity {{ dd.fadeT }} cubic-bezier(0.25,0.46,0.45,0.94)">
+<p style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #020617">Telefonens kart</p>
+<p style="margin: 0; font-size: 20px; line-height: 28px; color: #020617">640 × 384, slik telefonen tegner det.</p>
+</div>
+<div aria-hidden="{{ dd.markHidden }}" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: {{ dd.markO }}; transition: opacity {{ dd.fadeT }} cubic-bezier(0.25,0.46,0.45,0.94)">
+<svg viewBox="0 0 216 216" width="216" height="216" role="img" aria-label="Ridge-merket"><path fill="#f8fafc" fill-rule="evenodd" d="M85 0H131V85H216V131H173V173H131V216H85V131H0V85H43V43H85ZM88 88V128H128V88Z"></path></svg>
+</div>
+</div>
+<div style="position: absolute; left: -48px; top: 39px; width: 380px; height: 380px; box-sizing: border-box; border-radius: 50%; background: #020617; border: 1px solid #334155; display: flex; align-items: center; justify-content: center; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #475569">Bilens instrument</div>
+<div style="position: absolute; left: 804px; top: 39px; width: 380px; height: 380px; box-sizing: border-box; border-radius: 50%; background: #020617; border: 1px solid #334155; display: flex; align-items: center; justify-content: center; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #475569">Bilens instrument</div>
+</div>
+
+<p style="margin: 0; min-height: 56px; font-size: 24px; line-height: 28px; font-weight: 700; color: #f8fafc">{{ dd.caption }}</p>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid #64748b">
+<sc-for list="{{ phases }}" as="phase" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 16px 24px; background: {{ phase.bg }}; color: {{ phase.ink }}; border-left: 1px solid {{ phase.rule }}; transition: background 120ms, color 120ms">
+<p style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase">{{ phase.name }}</p>
+<p style="margin: 0; font-size: 30px; line-height: 36px; font-weight: 700; font-variant-numeric: tabular-nums">{{ phase.time }}</p>
+<p style="margin: 0; font-size: 20px; line-height: 28px">{{ phase.text }}</p>
+</div>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 24px; background: #0f172a; border: 1px solid #64748b">
+<p style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Slik blir en tur</p>
+<p style="margin: 0; font-size: 20px; line-height: 28px; color: #cbd5e1">Slå på bilen. Etter omtrent ett minutt har bilen startet Ridge av seg selv.</p>
+<p style="margin: 0; font-size: 20px; line-height: 28px; color: #cbd5e1">Koble til telefonen. CarPlay åpnes i full høyde, og merket toner inn bak rattet før kartet kommer.</p>
+<p style="margin: 0; font-size: 20px; line-height: 28px; color: #cbd5e1">Ryggekameraet tar skjermen når bilen trenger den, og CarPlay kommer tilbake etterpå.</p>
+<p style="margin: 0; font-size: 20px; line-height: 28px; color: #cbd5e1">Ta ut kabelen, og alt er som fra fabrikken. Ingen minnepinne, ingen rekkefølge å huske.</p>
+</div>
+</div>
+
+<div style="width: 768px; display: flex; flex-direction: column; gap: 16px">
+<p style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Senterskjerm</p>
+
+<div style="position: relative; width: 768px; height: 1024px; box-sizing: border-box; background: #000000; border: 1px solid #64748b; overflow: hidden">
+
+<div style="position: absolute; left: 0; top: 0; width: 768px; height: 56px; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #475569; border-bottom: 1px solid #1e293b"><span>Bilens statuslinje</span><span>16:26</span></div>
+
+<div style="position: absolute; left: 0; top: 56px; width: 768px; height: 856px; overflow: hidden">
+
+<div style="position: absolute; left: 10px; top: 8px; width: 748px; display: flex; flex-direction: column; gap: 8px">
+<div style="height: 80px; box-sizing: border-box; display: flex; align-items: center; padding: 0 24px; background: #0f172a; border: 1px solid #1e293b; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #475569">Bilens flis</div>
+<div style="height: 80px; box-sizing: border-box; display: flex; align-items: center; padding: 0 24px; background: #0f172a; border: 1px solid #1e293b; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #475569">Bilens flis</div>
+<div style="height: 80px; box-sizing: border-box; display: flex; align-items: center; padding: 0 24px; background: #0f172a; border: 1px solid #1e293b; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #475569">Bilens flis</div>
+</div>
+
+<div aria-hidden="{{ small.hidden }}" style="position: absolute; left: 10px; top: 368px; width: 748px; height: 480px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: #3b82f6; color: #020617; opacity: {{ small.o }}; transition: opacity {{ t.pic }} cubic-bezier(0.25,0.46,0.45,0.94)">
+<p style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase">Telefonbildet</p>
+<p style="margin: 0; font-size: 30px; line-height: 36px; font-weight: 700; font-variant-numeric: tabular-nums">748 × 480</p>
+<p style="margin: 0; font-size: 20px; line-height: 28px">Bilens vanlige vindu, som fra fabrikken.</p>
+</div>
+
+<div aria-hidden="{{ tile.hidden }}" style="position: absolute; left: 10px; top: 264px; width: 748px; height: 576px; box-sizing: border-box; background: #0f172a; border: 1px solid #64748b; opacity: {{ tile.o }}; pointer-events: {{ tile.pe }}; transition: opacity {{ t.screen }} cubic-bezier(0.25,0.46,0.45,0.94)">
+
+<div style="position: absolute; left: 32px; top: 24px; width: 96px; height: 96px">
+<svg viewBox="0 0 216 216" width="96" height="96" aria-hidden="true"><path fill="#f8fafc" fill-rule="evenodd" d="M85 0H131V85H216V131H173V173H131V216H85V131H0V85H43V43H85ZM88 88V128H128V88Z"></path></svg>
+</div>
+<div style="position: absolute; left: 184px; top: 0; width: 540px; height: 88px; box-sizing: border-box; display: flex; align-items: center; border-bottom: 1px dashed #334155; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #475569">Bilens egne to linjer</div>
+
+<div aria-hidden="{{ pMain.hidden }}" style="position: absolute; left: 184px; top: 112px; width: 540px; height: 440px; display: flex; flex-direction: column; gap: 16px; opacity: {{ pMain.o }}; pointer-events: {{ pMain.pe }}; transition: opacity {{ t.screen }} cubic-bezier(0.25,0.46,0.45,0.94)">
+<p style="margin: 0; display: flex; align-items: center; gap: 12px; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{ main.labelInk }}"><span style="width: 16px; height: 16px; box-sizing: border-box; background: {{ main.markBg }}; border: 2px solid {{ main.markEdge }}"></span>{{ main.label }}</p>
+<p style="margin: 0; font-size: 40px; line-height: 44px; font-weight: 700; letter-spacing: -0.01em">{{ main.title }}</p>
+<p style="margin: 0; font-size: 22px; line-height: 30px; color: #cbd5e1">{{ main.text }}</p>
+<div style="flex: 1"></div>
+<button onClick="{{ openSettings }}" style="min-height: 72px; padding: 0 24px; font-size: 22px; line-height: 28px; font-weight: 700; color: #f8fafc; background: transparent; border: 2px solid #64748b">Innstillinger</button>
+</div>
+
+<div aria-hidden="{{ pSettings.hidden }}" style="position: absolute; left: 184px; top: 112px; width: 540px; height: 440px; display: flex; flex-direction: column; gap: 16px; opacity: {{ pSettings.o }}; pointer-events: {{ pSettings.pe }}; transition: opacity {{ t.screen }} cubic-bezier(0.25,0.46,0.45,0.94)">
+<div style="display: flex; flex-direction: column; border: 1px solid #64748b">
+<sc-for list="{{ rows }}" as="row" hint-placeholder-count="2">
+<div style="min-height: 104px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 16px 16px 24px; border-top: 1px solid {{ row.rule }}">
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+<p style="margin: 0; font-size: 24px; line-height: 30px; font-weight: 700">{{ row.title }}</p>
+<p style="margin: 0; font-size: 20px; line-height: 26px; color: #cbd5e1">{{ row.text }}</p>
+</div>
+<div role="group" aria-label="{{ row.title }}" style="flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 2px solid #64748b">
+<button onClick="{{ row.off }}" aria-pressed="{{ row.offPressed }}" style="min-height: 72px; width: 84px; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{ row.offInk }}; background: {{ row.offBg }}; border: 0; transition: background 120ms, color 120ms">Av</button>
+<button onClick="{{ row.on }}" aria-pressed="{{ row.onPressed }}" style="min-height: 72px; width: 84px; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{ row.onInk }}; background: {{ row.onBg }}; border: 0; border-left: 2px solid #64748b; transition: background 120ms, color 120ms">På</button>
+</div>
+</div>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 20px; line-height: 26px; color: #94a3b8">Gjelder fra neste gang telefonen kobles til.</p>
+<div style="flex: 1"></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<button onClick="{{ openAbout }}" style="min-height: 72px; padding: 0 24px; font-size: 22px; line-height: 28px; font-weight: 700; color: #f8fafc; background: transparent; border: 2px solid #64748b">Om Ridge</button>
+<button onClick="{{ openMain }}" style="min-height: 72px; padding: 0 24px; font-size: 22px; line-height: 28px; font-weight: 700; color: #020617; background: #f8fafc; border: 2px solid #f8fafc">Ferdig</button>
+</div>
+</div>
+
+<div aria-hidden="{{ pAbout.hidden }}" style="position: absolute; left: 184px; top: 112px; width: 540px; height: 440px; display: flex; flex-direction: column; gap: 16px; opacity: {{ pAbout.o }}; pointer-events: {{ pAbout.pe }}; transition: opacity {{ t.screen }} cubic-bezier(0.25,0.46,0.45,0.94)">
+<div style="display: flex; flex-direction: column; border: 1px solid #64748b">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 24px"><span style="font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Navn</span><span style="font-size: 24px; line-height: 30px; font-weight: 700">Ridgelauncher</span></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 24px; border-top: 1px solid #1e293b"><span style="font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Utvikler</span><span style="font-size: 24px; line-height: 30px; font-weight: 700">Halsen Utvikling</span></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 24px; border-top: 1px solid #1e293b"><span style="font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Versjon</span><span style="font-size: 24px; line-height: 30px; font-weight: 700; font-variant-numeric: tabular-nums">0.10.0</span></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 24px; border-top: 1px solid #1e293b"><span style="font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Lisens</span><span style="font-size: 24px; line-height: 30px; font-weight: 700">GPL-3.0</span></div>
+</div>
+<p style="margin: 0; font-size: 20px; line-height: 26px; color: #cbd5e1">Ridge er ikke laget av bilprodusenten eller telefonprodusenten, og er ikke tilknyttet dem.</p>
+<div style="flex: 1"></div>
+<button onClick="{{ openSettings }}" style="min-height: 72px; padding: 0 24px; font-size: 22px; line-height: 28px; font-weight: 700; color: #f8fafc; background: transparent; border: 2px solid #64748b">Tilbake</button>
+</div>
+
+</div>
+
+<div aria-hidden="{{ full.hidden }}" style="position: absolute; left: 10px; top: 0; width: 748px; height: 856px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: #3b82f6; color: #020617; opacity: {{ full.o }}; pointer-events: none; transition: opacity {{ t.pic }} cubic-bezier(0.25,0.46,0.45,0.94)">
+<p style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase">Telefonbildet</p>
+<p style="margin: 0; font-size: 64px; line-height: 68px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums">748 × 856</p>
+<p style="margin: 0; font-size: 22px; line-height: 30px">CarPlay i full høyde. Ridge tegner ingenting over det.</p>
+</div>
+
+<div aria-hidden="{{ cam.hidden }}" style="position: absolute; left: 0; top: 0; width: 768px; height: 856px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: #1e293b; opacity: {{ cam.o }}; pointer-events: none; transition: opacity {{ cam.t }} cubic-bezier(0.25,0.46,0.45,0.94)">
+<p style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #cbd5e1">Bilens ryggekamera</p>
+<p style="margin: 0; font-size: 22px; line-height: 30px; color: #94a3b8">Bilen tar skjermen når den trenger den.</p>
+</div>
+
+<div aria-hidden="{{ off.hidden }}" style="position: absolute; left: 0; top: 0; width: 768px; height: 856px; display: flex; align-items: center; justify-content: center; background: #000000; opacity: {{ off.o }}; pointer-events: none; transition: opacity {{ t.screen }} cubic-bezier(0.25,0.46,0.45,0.94)">
+<p style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #475569">Bilen er av</p>
+</div>
+
+</div>
+
+<div style="position: absolute; left: 0; top: 912px; width: 768px; height: 112px; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; justify-content: center; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #475569; border-top: 1px solid #1e293b">Bilens klimalinje</div>
+
+</div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2000,"height":1240}}'>
+class Component extends DCLogic {
+  still() {
+    return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  clear() {
+    (this._timers || []).forEach(clearTimeout);
+    this._timers = [];
+  }
+  later(ms, fn) {
+    this._timers = this._timers || [];
+    this._timers.push(setTimeout(fn, this.still() ? 0 : ms));
+  }
+  componentWillUnmount() {
+    this.clear();
+  }
+  now() {
+    const s = this.state || {};
+    return {
+      power: !!s.power, up: !!s.up, phone: !!s.phone, first: !!s.first, cam: !!s.cam,
+      page: s.page || 'main', fs: s.fs !== false, dd: s.dd !== false,
+      full: !!s.full, tileGone: !!s.tileGone, small: !!s.small, ddPhase: s.ddPhase || 'car'
+    };
+  }
+  powerOn(withPhone) {
+    this.clear();
+    this.setState({ power: true, up: false, phone: !!withPhone, first: !!withPhone, small: !!withPhone, cam: false, page: 'main', full: false, tileGone: false, ddPhase: 'car' });
+    this.later(1400, () => this.setState({ up: true }));
+  }
+  powerOff() {
+    this.clear();
+    this.setState({ power: false, up: false, phone: false, first: false, small: false, cam: false, page: 'main', full: false, tileGone: false, ddPhase: 'car' });
+  }
+  plug() {
+    const s = this.now();
+    if (!s.power) return;
+    if (!s.up) { this.setState({ phone: true, first: true, small: true }); return; }
+    this.clear();
+    if (s.fs) {
+      this.setState({ phone: true, first: false, small: false, page: 'main', tileGone: true });
+      this.later(200, () => this.setState({ full: true }));
+    } else {
+      this.setState({ phone: true, first: false, small: true, page: 'main', tileGone: true });
+    }
+    if (s.dd) {
+      this.setState({ ddPhase: 'in' });
+      this.later(400, () => this.setState({ ddPhase: 'hold' }));
+      this.later(2400, () => this.setState({ ddPhase: 'out' }));
+      this.later(2800, () => this.setState({ ddPhase: 'map' }));
+    }
+  }
+  unplug() {
+    const s = this.now();
+    this.clear();
+    this.setState({ phone: false, first: false, full: false, small: false, cam: false, ddPhase: s.ddPhase === 'car' ? 'car' : 'leave' });
+    this.later(240, () => this.setState({ tileGone: false }));
+    this.later(300, () => this.setState({ ddPhase: 'car' }));
+  }
+  renderVals() {
+    const s = this.now();
+    const still = this.still();
+    const ms = (n) => (still ? '0ms' : n + 'ms');
+    const layer = (shown) => ({ o: shown ? 1 : 0, pe: shown ? 'auto' : 'none', hidden: shown ? 'false' : 'true' });
+    const tileShown = s.power && s.up && !s.tileGone;
+    const pick = (on) => ({ bg: on ? '#f8fafc' : '#0f172a', ink: on ? '#020617' : '#cbd5e1', pressed: on ? 'true' : 'false' });
+
+    let main = { label: 'Ikke tilkoblet', labelInk: '#cbd5e1', markBg: 'transparent', markEdge: '#64748b', title: 'Koble til telefonen', text: 'CarPlay åpnes i full høyde, og kartet kommer bak rattet.' };
+    if (s.first && s.phone) {
+      main = { label: 'Venter', labelInk: '#fbbf24', markBg: '#fbbf24', markEdge: '#fbbf24', title: 'Ta kabelen ut og inn', text: 'Telefonen ble koblet til før Ridge var klar. Sett den inn igjen, så åpnes CarPlay i full høyde.' };
+    } else if (!s.fs && !s.dd) {
+      main = { label: 'Av', labelInk: '#cbd5e1', markBg: 'transparent', markEdge: '#64748b', title: 'Ridge er slått av', text: 'Slå på fullskjerm eller kart bak rattet i innstillingene.' };
+    } else if (!s.fs) {
+      main.text = 'Kartet kommer bak rattet. Fullskjerm er slått av.';
+    } else if (!s.dd) {
+      main.text = 'CarPlay åpnes i full høyde. Kart bak rattet er slått av.';
+    }
+
+    const captions = {
+      car: 'Bilens eget kart står i vinduet.',
+      in: 'Merket toner inn.',
+      hold: 'Merket står stille mens CarPlay laster.',
+      out: 'Merket toner ut, og telefonens kart toner inn under det.',
+      map: 'Telefonens kart.',
+      leave: 'Kartet toner ut, og bilen får vinduet tilbake.'
+    };
+    const p = s.ddPhase;
+    const phase = (key, name, time, text, i) => {
+      const on = p === key;
+      return { name: name, time: time, text: text, bg: on ? '#f8fafc' : '#0f172a', ink: on ? '#020617' : '#cbd5e1', rule: i === 0 ? 'transparent' : '#64748b' };
+    };
+    const step = (label, go, on, usable, i) => ({
+      label: label, go: go, pressed: on ? 'true' : 'false',
+      bg: on ? '#f8fafc' : '#0f172a', ink: on ? '#020617' : (usable ? '#f8fafc' : '#64748b'), rule: i === 0 ? 'transparent' : '#64748b'
+    });
+
+    return {
+      t: { screen: ms(200), pic: ms(240) },
+      off: layer(!s.power),
+      tile: layer(tileShown),
+      small: layer(s.power && s.small),
+      full: layer(s.power && s.full && !s.cam),
+      cam: { o: s.cam ? 1 : 0, hidden: s.cam ? 'false' : 'true', t: s.cam ? '0ms' : ms(200) },
+      pMain: layer(s.page === 'main'),
+      pSettings: layer(s.page === 'settings'),
+      pAbout: layer(s.page === 'about'),
+      main: main,
+      openSettings: () => this.setState({ page: 'settings' }),
+      openAbout: () => this.setState({ page: 'about' }),
+      openMain: () => this.setState({ page: 'main' }),
+      rows: [
+        { title: 'Fullskjerm', text: 'CarPlay i hele høyden.', rule: 'transparent',
+          on: () => this.setState({ fs: true }), off: () => this.setState({ fs: false }),
+          onBg: pick(s.fs).bg, onInk: pick(s.fs).ink, onPressed: pick(s.fs).pressed,
+          offBg: pick(!s.fs).bg, offInk: pick(!s.fs).ink, offPressed: pick(!s.fs).pressed },
+        { title: 'Kart bak rattet', text: 'Telefonens kart i førerdisplayet.', rule: '#1e293b',
+          on: () => this.setState({ dd: true }), off: () => this.setState({ dd: false }),
+          onBg: pick(s.dd).bg, onInk: pick(s.dd).ink, onPressed: pick(s.dd).pressed,
+          offBg: pick(!s.dd).bg, offInk: pick(!s.dd).ink, offPressed: pick(!s.dd).pressed }
+      ],
+      dd: {
+        carO: p === 'car' ? 1 : 0, carT: p === 'car' ? '0ms' : ms(120), carHidden: p === 'car' ? 'false' : 'true',
+        markO: (p === 'in' || p === 'hold') ? 1 : 0, markHidden: (p === 'in' || p === 'hold') ? 'false' : 'true',
+        mapO: (p === 'out' || p === 'map') ? 1 : 0, mapHidden: (p === 'out' || p === 'map') ? 'false' : 'true',
+        fadeT: p === 'leave' ? ms(300) : ms(400),
+        caption: captions[p]
+      },
+      phases: [
+        phase('in', 'Inn', '0,4 s', 'Merket toner inn på svart.', 0),
+        phase('hold', 'Stille', '2,0 s', 'Stort, midt i vinduet.', 1),
+        phase('out', 'Over i kartet', '0,4 s', 'Merket ut, kartet inn.', 2)
+      ],
+      steps: [
+        step(s.power ? 'Slå av bilen' : 'Slå på bilen', () => (s.power ? this.powerOff() : this.powerOn(false)), false, true, 0),
+        step(s.phone ? 'Ta ut kabelen' : 'Koble til telefonen', () => (s.phone ? this.unplug() : this.plug()), false, s.power, 1),
+        step('Ryggekamera', () => { if (s.power) this.setState({ cam: !s.cam }); }, s.cam, s.power, 2),
+        step('Telefonen først', () => this.powerOn(true), false, true, 3)
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

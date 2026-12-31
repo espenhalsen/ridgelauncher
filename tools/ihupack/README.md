@@ -2,7 +2,7 @@
 
 Builds, inspects and verifies USB app packages for the Sensus Connect head unit. Python 3.8 or newer, standard library only. It never talks to a car; it reads and writes files.
 
-The package format and what is known about it are described in [docs/tools/usb-package-format.md](../../docs/tools/usb-package-format.md).
+The package format is what this tool's own code and tests describe: `ihupack/vbf.py` for the container and `ihupack/descriptor.py` for the list of files a package installs.
 
 ## Run
 
@@ -56,4 +56,4 @@ python -m ihupack check-stick D:\MyApp.vbf --sha256 <hash printed by to-stick>
 - Volvo's own Gracenote update for the project's car was read with it on 2026-12-25: header, whole-body checksum, and the unpacked descriptor with its six files.
 - Four packages built by this tool are byte-for-byte identical to the same packages built by the published reference tool (`tests/test_reference_vectors.py`).
 
-Not verified: anything on a head unit. No package from this tool has been installed anywhere.
+On a head unit: every version of Ridgelauncher that has been in the project's car was packed with this tool, version 0.10.0 among them. No other head unit has been tried.

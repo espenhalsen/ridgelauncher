@@ -20,10 +20,19 @@ which a test fails is run once more by itself when the others are done: a
 test that passes then failed for the load on this PC and not for the program,
 and the run says so and notes it. A test that fails by itself fails the check.
 
+One test cannot run on a PC that has no copies of the car's own libraries: it
+holds the names the program asks those libraries for against what they export,
+and the copies are never in the repository. Where that test is left out, for
+that reason and no other, the check passes, and says in its last lines and in
+its note which test was left out and why. A test that is left out for any
+other reason fails the check, as before. On the PC a release is made on the
+copies are there, and nothing is left out.
+
 Windows of the test build open and close on the screen while it runs.
 """
 from __future__ import annotations
 
+import ast
 import concurrent.futures
 import datetime
 import hashlib
@@ -45,6 +54,11 @@ TESTS = APP / "tests"
 WORKERS = 6          # groups of tests run side by side (this PC has fourteen processors; a made-up unit mostly waits)
 GROUP = 12           # the most tests of one class in a group: the longest group bounds how long the whole takes
 SIDE_BY_SIDE = ("test_standin", "test_second")   # the modules whose tests each make a unit, or a phone program, of their own: only these are run side by side
+#: The one reason for which a test may be left out and the check still pass: this PC has no copies of the car's own
+#: libraries, which are never in the repository. The test says exactly this when it leaves itself out
+#: (tests/test_standin_face.py). A test that is left out for any other reason fails the check.
+WITHOUT_THE_CARS_FILES = "the copies of the unit's libraries are not on this PC"
+LEFT_OUT = "left out for want of the car's own files"   # the note's word for the tests that were
 
 
 def sha256(path: Path) -> str:
@@ -71,7 +85,9 @@ def state(image: Path) -> tuple[str, str]:
                                  "run python app/check.py")
     if set(note.get("picture", {})) != set(build.QML_FILES):
         return "untested", "the note of the last test run does not name the files of the program's picture: run python app/check.py"
-    return "tested", f"this program passed {note.get('tests', '?')} tests on {note.get('when', '?')}"
+    out = note.get(LEFT_OUT, [])
+    return "tested", (f"this program passed {note.get('tests', '?')} tests on {note.get('when', '?')}"
+                      + (f", with {len(out)} left out for want of the car's own files" if out else ""))
 
 
 def every_test() -> list[str]:
@@ -110,8 +126,33 @@ def groups(names: list[str]) -> list[tuple[str, list[str]]]:
     return out
 
 
-def run_group(patterns: list[str]) -> tuple[bool, int, float, str]:
-    """(all passed and none skipped, how many ran, seconds, the end of what it said)."""
+def left_out(said: str) -> list[tuple[str, str]]:
+    """(the test, the reason it gave) for every test the test runner says it left out, when it was asked to name each
+    test as it ran (-v). A test with a text of its own is named on one line and judged on the next."""
+    found, last = [], ""
+    for line in said.splitlines():
+        named = re.match(r"(\w+) \(([\w.]+)\)", line)
+        if named:
+            last = named.group(2) if named.group(2).endswith("." + named.group(1)) else named.group(2) + "." + named.group(1)
+        skipped = re.search(r" \.\.\. skipped (.+)$", line)
+        if skipped:
+            try:
+                reason = str(ast.literal_eval(skipped.group(1)))
+            except (ValueError, SyntaxError):
+                reason = skipped.group(1)
+            found.append((last, reason))
+    return found
+
+
+def only_the_cars_files(why: list[tuple[str, str]], count: int) -> bool:
+    """Whether everything a group left out was left out for want of the car's own files: every one that the runner
+    counted is named, and every one gives that reason and no other."""
+    return count > 0 and len(why) == count and all(reason == WITHOUT_THE_CARS_FILES for _, reason in why)
+
+
+def run_group(patterns: list[str]) -> tuple[bool, int, float, str, list[str]]:
+    """(all passed and none left out but for want of the car's own files, how many ran, seconds, the end of what it
+    said, the tests that were left out for that want)."""
     began = time.time()
     command = [sys.executable, "-m", "unittest", "discover", "-s", str(TESTS)]
     for pattern in patterns:
@@ -120,11 +161,20 @@ def run_group(patterns: list[str]) -> tuple[bool, int, float, str]:
     lines = done.stderr.strip().splitlines()
     ran = next((int(m.group(1)) for line in reversed(lines) for m in [re.match(r"Ran (\d+) tests? in ", line)] if m), 0)
     last = lines[-1] if lines else ""
-    return done.returncode == 0 and last.startswith("OK") and "skipped" not in last, ran, time.time() - began, done.stderr[-6000:]
+    good, out = done.returncode == 0 and last.startswith("OK"), []
+    if good and "skipped" in last:
+        # Something was left out. The group is run once more with every test named, to hear why: only the tests that
+        # need the car's own files may be left out, and only where every one that was left out says so.
+        named = subprocess.run(command[:4] + ["-v"] + command[4:], capture_output=True, text=True, cwd=REPO)
+        why, count = left_out(named.stderr), re.search(r"skipped=(\d+)", last)
+        good = named.returncode == 0 and only_the_cars_files(why, int(count.group(1)) if count else 0)
+        out = [name for name, _ in why] if good else []
+    return good, ran, time.time() - began, done.stderr[-6000:], out
 
 
-def run_tests() -> tuple[bool, int, list[str]]:
-    """Every test, once. (all passed, how many ran, the groups that passed only when run by themselves)."""
+def run_tests() -> tuple[bool, int, list[str], list[str]]:
+    """Every test, once. (all passed, how many ran, the groups that passed only when run by themselves, the tests that
+    were left out for want of the car's own files)."""
     names = every_test()
     work = groups(names)
     print(f"{len(names)} tests in {len(work)} groups, {WORKERS} at a time", flush=True)
@@ -134,7 +184,7 @@ def run_tests() -> tuple[bool, int, list[str]]:
         for done in concurrent.futures.as_completed(waiting):
             what = waiting[done]
             results[what] = done.result()
-            good, ran, seconds, _ = results[what]
+            good, ran, seconds = results[what][:3]
             print(f"  {'passed' if good else 'FAILED'}  {ran:4d} tests  {seconds:6.0f} s  {what}", flush=True)
     alone = []
     for what, patterns in work:
@@ -152,11 +202,12 @@ def run_tests() -> tuple[bool, int, list[str]]:
             sys.stdout.write(again[3])
     ran = sum(result[1] for result in results.values())
     good = all(result[0] for result in results.values())
+    out = sorted(name for result in results.values() for name in result[4])
     print(f"Ran {ran} tests in {time.time() - began:.0f} s" + (f"; {len(alone)} groups passed only when run by themselves" if alone else ""), flush=True)
     if ran != len(names):
         print(f"{len(names)} tests were found and {ran} were run: the groups do not add up to the whole. Nothing is noted.")
         good = False
-    return good, ran, alone
+    return good, ran, alone, out
 
 
 def main() -> int:
@@ -172,7 +223,7 @@ def main() -> int:
     build.build_plane2_test(tools)               # the driver display's plane, with a made-up display driver
     image = build.build_unit(tools)
     first = image.read_bytes()                   # the program the tests below run beside; the file itself is rebuilt later
-    good, ran, alone = run_tests()
+    good, ran, alone, out = run_tests()
     if not good:
         print("\nThe tests did not all run and pass. Nothing was noted, and no package can be written for a stick.")
         return 1
@@ -185,8 +236,14 @@ def main() -> int:
             "picture": {name: sha256(image.parent / name) for name in build.QML_FILES}}
     if alone:
         note["passed only when run by themselves"] = alone
+    if out:
+        note[LEFT_OUT] = out
     NOTE.write_text(json.dumps(note, indent=1) + "\n", encoding="utf-8")
-    print(f"\nPassed. Noted in {NOTE}:\n  program sha256 {note['sha256']}\n  {note['tests']} tests, {note['when']}")
+    print(f"\nPassed{', with ' + str(len(out)) + ' left out' if out else ''}. Noted in {NOTE}:\n"
+          f"  program sha256 {note['sha256']}\n  {note['tests']} tests, {note['when']}")
+    if out:
+        print("  left out, because this PC has no copies of the car's own libraries (they are never in the repository):\n    "
+              + "\n    ".join(out))
     return 0
 
 

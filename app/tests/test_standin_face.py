@@ -42,7 +42,7 @@ import support  # noqa: E402
 
 FAST = ("--wait-ms", "30", "--look-ms", "20", "--beat-ms", "300")
 AREA = "8 320 748 576"            # x y w h: where the car lets the app draw when its tile is large, as it said in the car (T-0011)
-QML = ("main.qml", "Tokens.js")
+QML = ("main.qml", "Home.qml", "Tokens.js")
 PLAN = "file \\SD\\PartNumber\\PartNumber3.bin\nreport\n"   # work that ends as done
 
 
@@ -1074,21 +1074,35 @@ class DuringAPhoneSession(Faced):
         self.assertLess(text.index("face: the event loop ended"), text.index("face: ended"))
 
     def test_without_what_allows_it_such_a_start_does_nothing_and_writes_nothing(self):
-        cases = {"no working copy": dict(mark=False), "no record of the work": dict(record=False), "a record that allows nothing": dict(session=0),
-                 "a record that allows the large view and not the face": dict(session=6),
-                 "no working copy, though the record allows a face": dict(mark=False, phase=2)}
+        """Beside a working copy that does a stick's work. (With no working copy at all, a start that finds no stick is at
+        home from version 0.10: the test after this one.)"""
+        cases = {"no record of the work": dict(record=False), "a record that allows nothing": dict(session=0),
+                 "a record that allows the large view and not the face": dict(session=6)}
         for what, how in cases.items():
             with self.subTest(what=what):
                 self.setUp()
-                mark = how.pop("mark", True)
                 self.session_unit("qml ready", f"will 3 {AREA}", "did", "qml drawn", "ticks 6 30", **how)
-                if mark:
-                    self.working()
+                self.working()
                 before = support.tree_state(self.unit.root)
                 code, log, _ = self.unit.start("--healthy-ms", "100")
                 self.assertEqual(code, 0, log)
                 self.assertNotIn("qt:", log)                           # nothing of the car's libraries was asked for
+                self.assertNotIn("the program is at home", log)        # a stick's working copy lives: its work is not this start's to take over
                 self.assertEqual(support.tree_state(self.unit.root), before)
+                self.unit.close()
+
+    def test_with_no_working_copy_at_all_such_a_start_is_at_home(self):
+        """From version 0.10. A start that finds no stick and no working copy cannot tell a stick that a phone session has taken
+        away from no stick at all, and does what a program without a stick does (tests/test_standin_home.py), whatever a
+        record of older work says."""
+        for what, how in {"no record": dict(record=False), "a record that allowed a face": dict(phase=2)}.items():
+            with self.subTest(what=what):
+                self.setUp()
+                self.session_unit("qml ready", f"will 3 {AREA}", "did", "qml drawn", "ticks 6 30", **how)
+                code, log, _ = self.unit.start("--healthy-ms", "100")
+                self.assertEqual(code, 0, log)
+                self.assertIn("with no stick in the car: the program is at home", log)
+                self.assertNotIn("VIOLATION", log)
                 self.unit.close()
 
     def folders(self) -> list[Path]:

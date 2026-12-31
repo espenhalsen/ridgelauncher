@@ -4,7 +4,7 @@ A head unit is part of a car, and software for it has to be made with more care 
 
 ## Read first, write later
 
-The first versions of the app only read. They listed what is on the head unit and brought back copies of the programs Ridge has to work with, so that they could be studied at the desk with our own tools. Nothing was changed in the car before we knew how it would be undone: every change Ridge makes is in memory, and a restart of the head unit clears it.
+The first versions of the app only read. They listed what is on the head unit and brought back copies of the programs Ridge has to work with, so that they could be studied at the desk with our own tools. Nothing was changed in the memory of the car's programs before we knew how it would be undone: every such change is cleared when the head unit starts anew. One thing was changed without our knowing it: the first install removed the car's Gracenote music database.
 
 None of the car's files are in this repository. Only what we learned from them is.
 
@@ -20,7 +20,7 @@ To know that a test really guards its rule, we break the rule on purpose in a co
 
 ## Readers who did not write it
 
-Code that runs inside the car's own programs is read by reviewers who did not write it. Their findings are listed one by one, with what was done about each. The same goes for what we say in public: these pages are checked against the code by a reader who did not write it. The most serious fault in the version that first showed the phone's map in the driver display was found this way, at the desk, the evening before the drive. The fixes that followed went to the car read by their author only, and get their own review before the next release.
+Code that runs inside the car's own programs is read by reviewers who did not write it. Their findings are listed one by one, with what was done about each. The same goes for what we say in public: these pages are checked against the code by a reader who did not write it. The most serious fault in the version that first showed the phone's map in the driver display was found this way, at the desk, the evening before the drive. For the first release the code was read six times in one night and once more after the first day in the car: the first reader read what the version before had left, the second everything that was new, and each one after that the fixes that came out of the reading before. Each found something real. The last two faults that were found are in the release, named among its known issues.
 
 ## One step at a time in the car
 

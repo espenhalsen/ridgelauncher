@@ -52,7 +52,7 @@ Picks out of `report.txt` what decides the next step: system version, memory, th
 
 ## sites
 
-The size of the phone picture is fixed in about a dozen places across the phone client, the video chain, the home-screen program and the layout file. A public description lists them for the first hardware generation ([source review](../../research_notes/Full-screen%20method%20and%20app%20platform/source-review-2026-12-25.md)). `sites` looks for the same combinations of numbers in the copy from our car: each place is a set of constants that must be used close together, or a number stored as data, or a size stored as two 16-bit values, or a size as text.
+The size of the phone picture is fixed in about a dozen places across the phone client, the video chain, the home-screen program and the layout file. A public description lists them for the first hardware generation (source review). `sites` looks for the same combinations of numbers in the copy from our car: each place is a set of constants that must be used close together, or a number stored as data, or a size stored as two 16-bit values, or a size as text.
 
 The result is the first real evidence of how alike the two generations are. "Found" means the numbers occur together; it does not yet mean the code does the same thing. "Not found" for a program that was copied means that place is built differently in our car's software.
 

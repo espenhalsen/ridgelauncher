@@ -6,6 +6,9 @@
     python app/package.py --write    write the package and record its version in the ledger
     python app/package.py --write --part-number 31667039 --version RA
                                      the same, labelled with another part number and a chosen version
+    python app/package.py --write --version XX
+                                     the same, with two letters of one's own: the way for a PC on which the check
+                                     left a test out for want of the car's own files (a bare --write is refused there)
 
 A package is written only for a program that has passed the whole test suite:
 run python app/check.py first. It notes which program passed, and this script
@@ -53,7 +56,7 @@ import pe  # noqa: E402
 import render_mark  # noqa: E402
 from ihupack.manifest import AppManifest  # noqa: E402
 
-VERSION = "0.9.0"
+VERSION = "0.10.0"
 #: The folder the package installs into. A new one for the second package: everything in it is
 #: then a new file, and nothing rests on whether the USB route replaces a file that is already
 #: there, which is not known. Used so far: 0x48410001, a probe that was never installed;
@@ -78,13 +81,15 @@ VERSION = "0.9.0"
 #: 0x4841000F (tile "Ridge 14", T-0020). The fifteenth, with program 0.8.3, which does its work anew at every start
 #: when the stick says so (a phone session at every drive, with the stick left in the car), got 0x48410010 (tile
 #: "Ridge 15", T-0021). The sixteenth, with program 0.9.0, which places a piece of its own in the car's phone program so
-#: that the phone is told of a second screen, and shows that screen's picture in the driver display, gets 0x48410011.
-PACKAGE_ID = "0x48410011"
-APP_PART_NUMBER = "48410011AA"  # the app's own number in its manifest, not the container's
+#: that the phone is told of a second screen, and shows that screen's picture in the driver display, got 0x48410011 (tile
+#: "Ridge 16", T-0022). The seventeenth, with program 0.10.0, the first that works with no stick in the car and the first
+#: whose tile has the product's name and no number (decisions D-114 and D-120), gets 0x48410012.
+PACKAGE_ID = "0x48410012"
+APP_PART_NUMBER = "48410012AA"  # the app's own number in its manifest, not the container's
 #: Every version brings its program under a file name that has never been on a unit, and the
 #: manifest is what switches to it. Whether the USB route replaces a file that is already there
 #: is not known, and a file that is in use cannot be replaced; a new name needs neither.
-PROGRAM = "Ridge16.exe"
+PROGRAM = "Ridge17.exe"
 #: Names of earlier programs to carry the same program under as well, in the same folder, so that an
 #: old name becomes harmless where replacing works. Empty since the package has a folder of its
 #: own: there is nothing in it to replace, and the package has the four files of the one the car
@@ -114,11 +119,12 @@ GRAPHICS_ALLOWED = ["glGetError", "glGetIntegerv", "glIsEnabled", "glEnable", "g
                     "glUseProgram", "glGetUniformLocation", "glUniform1i", "glEnableVertexAttribArray",
                     "glDisableVertexAttribArray", "glVertexAttribPointer", "glGetVertexAttribiv", "glBindBuffer", "glDrawArrays"]
 DEFAULT_PART = "31667039"       # the part the car has accepted a package of ours under (T-0006): its Gracenote data
-#: The name on the tile. It changes with every package that goes into the car while the program
-#: is this probe: a tile that shows the new name was built from the new manifest, and the new
-#: manifest names a file that only the new package can have written. The product is still Ridge.
-TILE_NAME = "Ridge 16"
-APP_VERSION = 100016           # ApplicationVersion in the manifest; the first package had 100000
+#: The name on the tile. Until version 0.10 it changed with every package that went into the car
+#: ("Ridge 2" to "Ridge 16"): a tile that showed the new name was built from the new manifest. From
+#: version 0.10 it is the product's name and nothing else (decisions D-114 and D-120); which version
+#: a tile belongs to is said by the program's own page, under "Om Ridge", and by its folder.
+TILE_NAME = "Ridge"
+APP_VERSION = 100017           # ApplicationVersion in the manifest; the first package had 100000
 #: file name, side in pixels. White on a clear background, with the clear space the mark needs.
 #: The unit's own apps point both of their first two icon entries at one 84-pixel file; so do we.
 #: The third is the picture a manifest with the large tile names under AppIcon. Each of the car's
@@ -199,6 +205,18 @@ def main(argv: list[str]) -> int:
     print(f"tests:   {sentence}\n")
     if write and tested != "tested":
         sys.exit("No package was written: what goes on a stick for the car must be a program that has passed the tests.")
+    # The next letters of the ledger are our own series: a package that takes them is made only where every test ran.
+    # On a PC without copies of the car's own libraries the check passes with one test left out (check.py says which),
+    # and a package made there carries letters of its maker's own choosing. So a bare --write is refused there: here,
+    # too, should the copies ever be missing, which would otherwise go unseen.
+    try:
+        left_out = json.loads(check.NOTE.read_text(encoding="utf-8")).get(check.LEFT_OUT, []) if tested == "tested" else []
+    except (OSError, ValueError):
+        left_out = []
+    if write and left_out and "--version" not in argv:
+        sys.exit(f"No package was written: {len(left_out)} test was left out of the check on this PC, for want of the car's own files, "
+                 "and the next letters of the ledger are for packages made where every test ran. Choose two letters of your own: "
+                 "python app/package.py --write --version XX")
 
     # A dry run builds beside the real folder: looking must not remove the package a stick was written from.
     out = OUT if write else OUT.parent / "package-dry-run"

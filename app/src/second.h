@@ -35,6 +35,11 @@ typedef struct {
     u32 width, height; /* what its settings record says; nought before one was read */
     u32 plane;     /* the driver display's plane: 0 the car's own; 1 an address of this program's may stand in it (the face keeps its
                       memory); 2 the car's own, and left alone by this start (the log says why) */
+    u32 ended;     /* from version 0.10: not nought when the record says that no phone is told of a second screen any more: 1 two phones
+                      in a row that were told did not stay; 2 the piece switched itself off; 3 no phone asked under either way */
+    u32 phone;     /* from version 0.10: a phone link's object is there, by this keeper's own look: a phone is connected */
+    u32 unknown;   /* from version 0.10: the car's phone program, or its library for the phone link, is another build than the one this
+                      program knows: nothing was written, and nothing will be */
 } SecondStatus;
 
 int second_start(u32 allowed); /* starts the second keeper on a thread of its own; 1 when it runs */
@@ -43,6 +48,10 @@ int second_end(void);          /* it is told to end, and waited for: the switch 
 int second_way_back(void);     /* with no second keeper running: what an earlier life left on record is put back; 1 when nothing is left */
 int second_on_record(void);    /* how many things its record says are still changed in the phone program */
 void second_status(SecondStatus *out);
+/* From version 0.10: the driver's own word to try anew (the page's switch for the map, turned on again after this program had
+ * turned it off). With no second keeper running: what the record holds against the second screen is set to nought: the
+ * phones in a row that did not stay, the piece's own switching off, and the way of declaring. 1 when the record says so. */
+int second_forgiven(void);
 
 /* ---- where the second keeper and the face meet: one piece of shared memory of this program's own ----
  *
@@ -51,7 +60,10 @@ void second_status(SecondStatus *out);
  * (inside/piece.h); the face reads them there, decodes, and draws into two pictures of memory the car's graphics library
  * gave it. The face says where those lie and which holds the newest whole picture; the second keeper leads the driver
  * display's plane there (planes.inc), and puts the car's own back when the face's count stands still. */
-#define SECOND_MEETING_NAME L"RIDGE_SECOND_1"
+/* (Its name says which make-up it has: "RIDGE_SECOND_1" was version 0.9.0's, whose record of where the second keeper stands was
+ * one word shorter. A face and a second keeper of two versions that are both in a car never meet in one piece of memory that
+ * each reads its own way.) */
+#define SECOND_MEETING_NAME L"RIDGE_SECOND_2"
 #define SECOND_MEETING_MARK 0x32444952u
 #define SECOND_RING_ROOM 0x100000u
 #define SECOND_SETTINGS_ROOM 2048u
@@ -113,6 +125,7 @@ extern struct second_times {
     u32 alone;    /* how long the piece goes on without a look of this program's (inside/piece.c, rule 6) */
     u32 face_gone; /* a face whose count has stood still this long is gone, and its memory with it */
     u32 back_again; /* between two askings for the driver display's plane back, while it cannot be put back */
+    u32 leave;     /* from version 0.10: how long the plane stays led after the phone has gone, while the face lets what it shows go out */
 } second_times;
 #endif
 

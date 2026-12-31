@@ -402,12 +402,18 @@ class UnitImage(Built):
         calls = [(name, line.strip()) for name, text in sources.items() for line in text.splitlines()
                  if "os.CreateProcessW(" in line]
         self.assertEqual(calls, [("app.c", "if (!os.CreateProcessW(path_self, arguments, NULL, NULL, 0, 0, NULL, NULL, NULL, &made)) {")])
-        # What goes in front of the words the program was given is one of three texts of its own, and nothing else:
-        # for the copy that does the work, the one that faults on purpose, and the one that lets itself be changed.
+        # What goes in front of the words the program was given is one of five texts of its own, and nothing else:
+        # for the copy that does the work, the one that faults on purpose, the one that lets itself be changed, and (from
+        # version 0.10) the one that does the work of a program with no stick in the car, and the one of those that only
+        # makes the way back. Nothing goes behind the words the program was given: nothing is read there.
         app = sources["app.c"]
         self.assertEqual(sorted(set(re.findall(r'copy_words = (L"[^"]*");', app))),
-                         ['L"--work "', 'L"--work --fault "', 'L"--work --target "'])
+                         ['L"--work "', 'L"--work --fault "', 'L"--work --home "', 'L"--work --home --home-back "', 'L"--work --target "'])
+        # (One more line sets it: back to what it was, after the copy that lets itself be changed.)
+        self.assertEqual(sorted(set(re.findall(r'copy_words = (?!L")([^;]*);', app))), ["words"])
         self.assertIn("wstr_copy(arguments, countof(arguments), copy_words);", app)
+        start = app.split("static int start_second_copy(void)\n{", 1)[1].split("\n}\n", 1)[0]
+        self.assertEqual(start.count("wstr_cat(arguments"), 1)                                # the words it was given, and nothing after them
 
     def test_every_listed_function_is_in_the_image_and_nothing_else_is_looked_up(self):
         listing = (HERE.parent / "src" / "os_api.inc").read_text(encoding="utf-8")
@@ -1282,7 +1288,7 @@ class TestedProgram(unittest.TestCase):
         self.assertEqual(self.check.state(self.image)[0], "different")
         # From version 0.4 the files of the program's picture lie beside the program, go into the package
         # with it, and are noted with it.
-        picture = {"main.qml": b"a picture", "Tokens.js": b"its colours"}
+        picture = {"main.qml": b"a picture", "Home.qml": b"its page without a stick", "Tokens.js": b"its colours"}
         for name, data in picture.items():
             (self.folder / name).write_bytes(data)
         note = {"sha256": hashlib.sha256(b"a program").hexdigest(), "tests": 60, "when": "2026-12-25T05:00:00+01:00"}
@@ -1339,6 +1345,49 @@ class TestedProgram(unittest.TestCase):
         self.assertIn("again = run_group(patterns)", source)
         self.assertIn('note["passed only when run by themselves"] = alone', source)
 
+    def test_a_test_may_be_left_out_only_for_want_of_the_cars_own_files(self):
+        # One test reads copies of the car's own libraries, which are never in the repository: on a PC without them it
+        # leaves itself out, and until 2026-12-31 that failed the whole check for everyone but the project's own PC, so
+        # that nobody else could make a package. Now the check passes where that test alone was left out, for that
+        # reason, and says so in its note; anything else that is left out fails it as before.
+        check = self.check
+        reason = check.WITHOUT_THE_CARS_FILES
+        said = ("test_a (test_standin_face.TheNames.test_a) ... ok\n"
+                "test_the_cars_own_libraries_export_every_one (test_standin_face.TheNames.test_the_cars_own_libraries_export_every_one)\n"
+                "Read from the copies of the unit's files, where this PC has them (they are not in the repository). ... skipped " + repr(reason) + "\n"
+                "setUpClass (test_qml.Run) ... skipped 'the Python package PyQt5 is not there: the QML is not run, only read'\n"
+                "test_b (test_x.Y.test_b) ... skipped 'no unit image'\n")
+        why = check.left_out(said)
+        self.assertEqual([name for name, _ in why], ["test_standin_face.TheNames.test_the_cars_own_libraries_export_every_one",
+                                                     "test_qml.Run.setUpClass", "test_x.Y.test_b"])
+        self.assertEqual(why[0][1], reason)
+        self.assertTrue(check.only_the_cars_files(why[:1], 1))
+        self.assertFalse(check.only_the_cars_files(why[:2], 2))        # one of them for another reason
+        self.assertFalse(check.only_the_cars_files(why[1:2], 1))       # another reason alone
+        self.assertFalse(check.only_the_cars_files(why[:1], 2))        # the runner counted more than were named
+        self.assertFalse(check.only_the_cars_files([], 0))
+        # The sentence is the one the test says when it leaves itself out, and no other test says it.
+        saying = [path.name for path in sorted(HERE.glob("test_*.py"))
+                  if path.name != "test_app.py" and reason in path.read_text(encoding="utf-8")]
+        self.assertEqual(saying, ["test_standin_face.py"])
+        source = (HERE.parent / "check.py").read_text(encoding="utf-8")
+        self.assertIn("good = named.returncode == 0 and only_the_cars_files(why, int(count.group(1)) if count else 0)", source)
+        self.assertIn("note[LEFT_OUT] = out", source)
+        # And the note's sentence says it, so that whoever packs the program reads it.
+        import json
+        picture = {"main.qml": b"a picture", "Home.qml": b"its page without a stick", "Tokens.js": b"its colours"}
+        for name, data in picture.items():
+            (self.folder / name).write_bytes(data)
+        note = {"sha256": hashlib.sha256(b"a program").hexdigest(), "tests": 60, "when": "2026-12-31T15:00:00+01:00",
+                "picture": {name: hashlib.sha256(data).hexdigest() for name, data in picture.items()}}
+        check.NOTE.write_text(json.dumps(note))
+        self.assertNotIn("left out", check.state(self.image)[1])
+        note[check.LEFT_OUT] = ["test_standin_face.TheNames.test_the_cars_own_libraries_export_every_one"]
+        check.NOTE.write_text(json.dumps(note))
+        state, sentence = check.state(self.image)
+        self.assertEqual(state, "tested")
+        self.assertIn("with 1 left out for want of the car's own files", sentence)
+
     def test_writing_a_package_is_refused_for_a_program_that_has_not_passed(self):
         import package
         source = (HERE.parent / "package.py").read_text(encoding="utf-8")
@@ -1346,6 +1395,17 @@ class TestedProgram(unittest.TestCase):
         self.assertLess(gate, source.index("shutil.rmtree(out"))          # before anything of a package is made
         self.assertLess(source.index("build.build_unit("), gate)          # and after the program was built anew
         self.assertTrue(callable(package.main))
+
+    def test_a_package_of_our_own_series_is_refused_where_a_test_was_left_out(self):
+        # The check passes on a PC without the car's own files with one test left out. A package that takes the ledger's
+        # next letters is then refused, and the way with letters of one's own is named: so the project's own packages are
+        # made only where every test ran, also should the copies go missing on its own PC.
+        source = (HERE.parent / "package.py").read_text(encoding="utf-8")
+        gate = source.index('if write and left_out and "--version" not in argv:')
+        self.assertLess(source.index('if write and tested != "tested"'), gate)   # after the first gate
+        self.assertLess(gate, source.index("shutil.rmtree(out"))                 # and before anything of a package is made
+        self.assertIn(".get(check.LEFT_OUT, [])", source)                        # read from the check's own note
+        self.assertIn("python app/package.py --write --version XX", source[gate:gate + 600])
 
 
 class StickPlan(unittest.TestCase):
@@ -1716,7 +1776,10 @@ class HowLongASessionMayLast(unittest.TestCase):
         # Only the part for a session has the long time; the work for the stick and the bringing out keep theirs.
         self.assertEqual(app.count("stay_with_the_work(began, option.hold_longest_ms ? option.hold_longest_ms : HOLD_LONGEST_MS)"), 1)
         self.assertEqual(app.count("option.longest_ms ? option.longest_ms : LONGEST_MS)"), 2)
-        self.assertEqual(len(re.findall(r"stay_with_the_work\(", app)), 4)       # the function and its three callers
+        # From version 0.10 a fourth caller: the work of a program with no stick, which has no longest time in a car at all
+        # (it lasts for as long as the unit is up); only the tests give it one.
+        self.assertEqual(app.count("stay_with_the_work(began, option.home_longest_ms ? option.home_longest_ms : 0xFFFFFFFFu)"), 1)
+        self.assertEqual(len(re.findall(r"stay_with_the_work\(", app)), 5)       # the function and its four callers
 
 
 if __name__ == "__main__":

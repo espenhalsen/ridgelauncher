@@ -75,7 +75,9 @@ u32 copy_image_extent(HANDLE process, uptr base, u32 least);
 /* status.c: where the work stands, written by the program that does the work and read by the
  * program that shows its face. One record, a few lines of text. */
 enum { PHASE_NONE, PHASE_WORK, PHASE_WAIT_PHONE, PHASE_SESSION, PHASE_WAIT_STICK, PHASE_BRING, PHASE_DONE,
-       PHASE_FAILED, PHASE_STOPPED, PHASE_COUNT };
+       PHASE_FAILED, PHASE_STOPPED,
+       PHASE_HOME, /* from version 0.10: the working copy of a program that runs without a stick is at its work (the plan's line "home") */
+       PHASE_COUNT };
 typedef struct {
     i32 phase;
     u32 files, failed, kilobytes;
@@ -85,6 +87,7 @@ typedef struct {
     u32 session;       /* what a start by the car may do while this work lives through a phone session and no stick can
                           be reached: SESSION_FACE and the rest. The work looked at the stick while the stick was there. */
     u32 ticks;         /* the system's count of milliseconds when the record was written */
+    u32 home;          /* from version 0.10: not nought when the work is that of a program without a stick (HOME_... below) */
     char current[128]; /* what is being worked on: the end of its name */
 } Status;
 #define STATUS_BEAT_MS 5000u                          /* a record that has not changed is written anew this often */
@@ -102,6 +105,56 @@ extern u32 status_session;                            /* what a start without th
 #define SESSION_LARGE 2u /* offer the large view: the stick asks for it and no try of it on that stick failed */
 #define SESSION_HOLE 4u  /* leave a part of the large view undrawn after a while: the stick asks for it */
 extern int status_wanted;                             /* the record is written at all: only when the stick asks for the face */
+extern u32 status_home;                               /* what a working copy without a stick says of itself; goes into the record */
+
+/* home.c (from version 0.10): what the program keeps for itself when it runs with no stick in the car. */
+typedef struct {
+    int full;      /* the phone's picture in full height */
+    int map;       /* the phone's map in the driver display */
+    int map_ended; /* 1: the map was switched off by the program itself, not by the driver (the second keeper's record holds something
+                      against the second screen), and it is off; 2: it was, and the driver has switched it on again: the word to try
+                      anew, which the work acts on and takes away (the second reader of 2026-12-31, finding B2) */
+} Settings;
+int settings_read(Settings *out);        /* 1 when a record was read; without one, both are on */
+int settings_read_tried(Settings *out);  /* for one who is about to write them anew: 1 read; 0 none was ever written (both on); -1
+                                            there, and not to be read now */
+int settings_write(const Settings *in);  /* 1 when it is written whole */
+typedef struct {
+    u32 failed;  /* starts in a row after which the unit went down within a minute of a risky moment */
+    u32 unit;    /* when the unit itself began, by its own clock in seconds, at the last risky moment; nought: not known */
+    u32 ticks;   /* the unit's count of milliseconds at that moment */
+    int safe;    /* that moment was lived through */
+    u32 gone;    /* a working copy went out of order in this stretch of the unit being up: 1 counted in `failed`; 2 said by that
+                    copy itself as its last word, and counted by nobody yet (from the fifth form of the rule: home.c) */
+} HomeRecord;
+#define HOME_PAUSE_AT 2u     /* so many failed starts in a row, and the program rests */
+#define HOME_NOTHING_AT 4u   /* so many, and a start the car makes by itself shows nothing at all */
+#define HOME_RISK_MS 60000u  /* how long after a risky moment the program has to live for it to count as lived through */
+#define HOME_OWN_START_MS 120000u /* a start this long after the unit's own is a touch of the tile, not the car's own start */
+enum { HOME_GO, HOME_PAUSED, HOME_NOTHING };
+int home_record_read(HomeRecord *out);
+int home_record_read_tried(HomeRecord *out); /* 1 read; 0 none was ever written; -1 there, and not to be read now */
+int home_record_write(const HomeRecord *in);
+u32 home_unit_now(void);
+int home_unit_anew(const HomeRecord *before, u32 unit_now, u32 ticks_now);
+int home_judge(const HomeRecord *before, u32 unit_now, u32 ticks_now, HomeRecord *after); /* what a start makes of the record before it: HOME_GO and the rest */
+int home_risk(void);   /* a risky moment begins now; 1 when the record says so */
+void home_risk_now(void); /* the same in one try and without waiting: the last word of a working copy that ends on a fault of its own */
+int home_safe(void);   /* the last one was lived through; 1 when the record says so, or there is none */
+int home_again(void);  /* the driver's word: start again, the count at nought; 1 when the record says so */
+u32 home_failed_now(void); /* a working copy ended out of order: counted as a start that failed; how many in a row now */
+int home_gone_said(void);  /* a working copy has said, as its last word, that it is ending on a fault, and nobody has counted it */
+/* What a working copy without a stick says of itself in its record (Status.home), for the page: */
+#define HOME_WORKS 1u        /* it is one */
+#define HOME_FULL 2u         /* the keeper of the full height is at work */
+#define HOME_MAP 4u          /* the second keeper is at work */
+#define HOME_STICK 8u        /* a stick with a folder RIDGE is in the car: this work is ending, and the stick rules from the next start */
+#define HOME_MARKER L"at-home.txt" /* the file a run without a stick leaves in its folder in the hold (os.c, hold_trim) */
+#define HOME_FOLDERS 20u     /* so many folders of runs without a stick are kept in the hold */
+#define HOME_BYTES (8u * 1024u * 1024u) /* and so many bytes of them at most */
+#define HOME_LOG_BYTES (1024u * 1024u)  /* what one run without a stick may write of its log */
+extern int job_at_home;      /* the work in hand is that of a program without a stick: its plan is the one built in for that */
+extern u32 home_fault_look;  /* for the tests: the line "home" faults on purpose at its look of that number (copy.c) */
 
 /* face.c: the program's picture on the car's screen, through the car's own Qt. handed: the words
  * the car's interface handed the program. told: what the face may do and whom it tells. 1 when
@@ -116,6 +169,12 @@ typedef struct {
     void (*hole_began)(void);  /* called before a part of the large view is first left undrawn */
     void (*hole_held)(void);   /* called once, when it has been so for a while with the picture answering, or went in order */
     void (*left)(void);        /* called when Qt's event loop has ended in order, before anything is taken down */
+    /* From version 0.10, for a start with no stick in the car (app.c, "at home"): */
+    int home;                                /* the face is the page of that version: three pages and two switches */
+    int (*home_state)(void);                 /* asked at every look: HOME_GO, or HOME_PAUSED when the program rests */
+    void (*home_setting)(int which, int on); /* the driver turned a switch: 0 the full height, 1 the map in the driver display */
+    void (*home_start_again)(void);          /* the driver asks a program that rests to start again */
+    void (*home_look)(void);                 /* called at every look: what the start has to see to while its face is up */
 } FaceTold;
 int face_run(const wch *handed, const FaceTold *told);
 extern u32 face_healthy_ms; /* for the tests: how long a face has to be up before it is called whole, in place of the built-in time */

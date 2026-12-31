@@ -2867,19 +2867,29 @@ static i32 s_CreateProcessW(const wch *image, const wch *arguments, void *proces
         for (;;) real.Sleep(1000);
     }
     /* What follows --work is this build's own start line: its name first, then --unit and the rest.
-     * The new line: the name, --work, the rest. */
-    for (p += 7; *p == ' '; p++) {
+     * The new line: the name, --work, the rest. The working copy of a program without a stick has one more word of the
+     * program's own behind --work: --home (version 0.10); and the one of those that only makes the way back has a second:
+     * --home-back. */
+    {
+        static const wch back_word[] = L"--home-back ";
+        int home = p[7] == '-' && p[8] == '-' && p[9] == 'h' && p[10] == 'o' && p[11] == 'm' && p[12] == 'e' && p[13] == ' ';
+        int back = home, i;
+        for (i = 0; back && back_word[i]; i++)
+            if (p[14 + i] != back_word[i]) back = 0;
+        for (p += home ? (back ? 26 : 14) : 7; *p == ' '; p++) {
+        }
+        for (; *p && (quoted || *p != ' ') && n < countof(line) - 32; p++) {
+            if (*p == '"') quoted = !quoted;
+            line[n++] = *p;
+        }
+        line[n] = 0;
+        wstr_cat(line, countof(line), back ? L" --work --home --home-back" : home ? L" --work --home" : L" --work");
+        wstr_cat(line, countof(line), p);
+        memset(start, 0, sizeof start);
+        start[0] = (u8)sizeof start;
+        say(back ? "a working copy of the program without a stick is started, with the word to make the way back and nothing else"
+                 : home ? "a working copy of the program without a stick is started" : "a second copy of the program is started");
     }
-    for (; *p && (quoted || *p != ' ') && n < countof(line) - 16; p++) {
-        if (*p == '"') quoted = !quoted;
-        line[n++] = *p;
-    }
-    line[n] = 0;
-    wstr_cat(line, countof(line), L" --work");
-    wstr_cat(line, countof(line), p);
-    memset(start, 0, sizeof start);
-    start[0] = (u8)sizeof start;
-    say("a second copy of the program is started");
     return real.CreateProcessW(NULL, line, NULL, NULL, 1, 0, NULL, NULL, start, made);
 }
 

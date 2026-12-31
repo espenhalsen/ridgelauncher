@@ -120,6 +120,16 @@
         "note": "Ridgelauncher 0.9.0, program sha256 e63f32821f9ed0ac",
         "sha256": "a6e1a80ff7e4f30ec3dc1e04a3c5411e096c75f54ee1a3a0bb7221908002b7d6",
         "version": "RW"
+      },
+      {
+        "note": "Ridgelauncher 0.10.0, program sha256 21eabbaee7004f35",
+        "sha256": "22cc93bae8255689efcf589f3807cf4788122bb0aaf60bcef7f6fb48bfc9cfe5",
+        "version": "RX"
+      },
+      {
+        "note": "Ridgelauncher 0.10.0, program sha256 5fc23ed7dd5f2425",
+        "sha256": "a6f91ccab8a304421d9c877d7b296b1cc46b86ff04c1d7b421833ff5e9f9f172",
+        "version": "RY"
       }
     ],
     "32218469": [

@@ -414,12 +414,15 @@ static void show(void)
         const u32 *pixels = (const u32 *)(uptr)(MEMORY_AT + k * 0x200000u);
         u32 sum = 0x811C9DC5u;
         for (i = 0; i < 640 * 480; i++) sum = (sum ^ pixels[i]) * 0x01000193u;
-        say("memory %u: sum %08x; points %08x %08x %08x %08x %08x %08x %08x", k, sum, pixels[0], pixels[16 * 640 + 16], pixels[16 * 640 + 624],
-            pixels[464 * 640 + 16], pixels[464 * 640 + 624], pixels[240 * 640 + 320], pixels[100 * 640 + 100]);
+        /* (The last two lie in the mark of version 0.10: in its upper arm and in its left arm.) */
+        say("memory %u: sum %08x; points %08x %08x %08x %08x %08x %08x %08x %08x %08x", k, sum, pixels[0], pixels[16 * 640 + 16], pixels[16 * 640 + 624],
+            pixels[464 * 640 + 16], pixels[464 * 640 + 624], pixels[240 * 640 + 320], pixels[100 * 640 + 100], pixels[160 * 640 + 320],
+            pixels[228 * 640 + 230]);
     }
 }
 
-extern u32 second_face_card_ms, second_face_card_least_ms, second_face_show_after_ms;
+extern u32 second_face_mark_in_ms, second_face_mark_hold_ms, second_face_mark_out_ms, second_face_mark_leave_ms, second_face_mark_wait_ms,
+    second_face_show_after_ms;
 
 /* ---- src/parts.c by itself: which parts a fault is laid to, asked on this thread while another thread is inside a part ---- */
 
@@ -473,7 +476,9 @@ void face2_test_start(void)
     u32 n, i;
     InitializeCriticalSection(section);
     os.VirtualQueryEx = s_VirtualQueryEx;
-    second_face_card_least_ms = 0; /* unless a word says otherwise: most tests are not about the card */
+    /* Unless a word says otherwise the mark comes, stands and gives way in no time, and what is shown goes out in none: most
+     * tests are not about the mark. One that waits for a picture that never comes waits as long as the program does. */
+    second_face_mark_in_ms = second_face_mark_hold_ms = second_face_mark_out_ms = second_face_mark_leave_ms = 0;
     second_face_show_after_ms = 0; /* nor about the face's first moments */
     if ((u64)VirtualAlloc((void *)(u64)MEMORY_AT, 0x400000, 0x3000, 4) != MEMORY_AT) {
         put("the memory could not be had below four gigabytes\n");
@@ -497,7 +502,8 @@ void face2_test_start(void)
         if (word_is(p, "allowed=", &q)) {
             M->status.allowed = number_from(&q);
             keeper_lives = M->status.allowed != 0;
-        } else if (word_is(p, "stream=", &q)) M->status.stream = number_from(&q);
+        } else if (word_is(p, "keeper=gone", &q)) keeper_lives = 0; /* its count stands still, and what it last said stays: as when the working copy is gone */
+        else if (word_is(p, "stream=", &q)) M->status.stream = number_from(&q);
         else if (word_is(p, "plane=", &q)) M->status.plane = number_from(&q);
         else if (word_is(p, "settings=", &q)) n = hex_into(&q, bytes, sizeof bytes), keeper_puts(1, bytes, n);
         else if (word_is(p, "picture=", &q)) n = hex_into(&q, bytes, sizeof bytes), keeper_puts(0, bytes, n);
@@ -549,8 +555,11 @@ void face2_test_start(void)
         else if (word_is(p, "marked", &q)) told.marked = 1;
         else if (word_is(p, "nomemory", &q)) told.nomemory = 1;
         else if (word_is(p, "first=stalls", &q)) told.first_stalls = 1;
-        else if (word_is(p, "card=", &q)) second_face_card_ms = number_from(&q);
-        else if (word_is(p, "cardleast=", &q)) second_face_card_least_ms = number_from(&q);
+        else if (word_is(p, "markin=", &q)) second_face_mark_in_ms = number_from(&q);
+        else if (word_is(p, "markhold=", &q)) second_face_mark_hold_ms = number_from(&q);
+        else if (word_is(p, "markout=", &q)) second_face_mark_out_ms = number_from(&q);
+        else if (word_is(p, "markleave=", &q)) second_face_mark_leave_ms = number_from(&q);
+        else if (word_is(p, "markwait=", &q)) second_face_mark_wait_ms = number_from(&q);
         else if (word_is(p, "wait=", &q)) Sleep(number_from(&q));
         else if (word_is(p, "show", &q)) show();
         else {
