@@ -10,23 +10,29 @@ package for a stick unless the program it has just built is that very one.
 The build gives the same bytes from the same sources, so "the same program"
 can be checked exactly.
 
-Every test is run, none is left out, and all of them have to pass in this one
-run. From 2026-12-29 the tests against the made-up unit are run several at a
-time, each small group in a process of its own (every such test makes a unit
-of its own in a folder of its own, so they do not meet); the other tests run
-one after another beside them, as before. Run one after another the whole took
+Every test is run and all of them have to pass in this one run; none is left
+out but the few that need the car's own files, where this PC has no copies of
+them (the paragraph after the next says which). From 2026-12-29 the tests
+against the made-up unit are run several at a time, each small group in a
+process of its own (every such test makes a unit of its own in a folder of its
+own, so they do not meet); so are, from version 1.0, the tests that draw every
+page in every language (tests/test_qml_fit.py); the other tests run one after
+another beside them, as before. Run one after another the whole took
 some fifty minutes; side by side it takes about a quarter of that. A group in
 which a test fails is run once more by itself when the others are done: a
 test that passes then failed for the load on this PC and not for the program,
 and the run says so and notes it. A test that fails by itself fails the check.
 
-One test cannot run on a PC that has no copies of the car's own libraries: it
-holds the names the program asks those libraries for against what they export,
-and the copies are never in the repository. Where that test is left out, for
-that reason and no other, the check passes, and says in its last lines and in
-its note which test was left out and why. A test that is left out for any
-other reason fails the check, as before. On the PC a release is made on the
-copies are there, and nothing is left out.
+A few tests cannot run on a PC that has no copies of the car's own files,
+which are never in the repository. One holds the names the program asks the
+car's libraries for against what those libraries export. From version 1.0
+others draw every page in every language with the car's own type, and ask
+that type for every letter the languages are written with. Where such a test
+is left out, for one of those two reasons and no other, the check passes, and
+says in its last lines and in its note which tests were left out. A test that
+is left out for any other reason fails the check, and the run names it and
+the reason it gave. On the PC a release is made on the copies are there, and
+nothing is left out.
 
 Windows of the test build open and close on the screen while it runs.
 """
@@ -53,11 +59,16 @@ NOTE = build.OUT / "tested.json"
 TESTS = APP / "tests"
 WORKERS = 6          # groups of tests run side by side (this PC has fourteen processors; a made-up unit mostly waits)
 GROUP = 12           # the most tests of one class in a group: the longest group bounds how long the whole takes
-SIDE_BY_SIDE = ("test_standin", "test_second")   # the modules whose tests each make a unit, or a phone program, of their own: only these are run side by side
-#: The one reason for which a test may be left out and the check still pass: this PC has no copies of the car's own
-#: libraries, which are never in the repository. The test says exactly this when it leaves itself out
-#: (tests/test_standin_face.py). A test that is left out for any other reason fails the check.
+#: The modules whose tests each make a unit, or a phone program, of their own, and the one whose classes each draw every
+#: page in every language in a Qt of their own: only these are run side by side.
+SIDE_BY_SIDE = ("test_standin", "test_second", "test_qml_fit")
+#: The two reasons for which a test may be left out and the check still pass: this PC has no copies of the car's own
+#: libraries, or none of the car's own type, which are never in the repository. A test says exactly one of these when it
+#: leaves itself out (tests/test_standin_face.py; tests/test_qml_fit.py). A test that is left out for any other reason
+#: fails the check.
 WITHOUT_THE_CARS_FILES = "the copies of the unit's libraries are not on this PC"
+WITHOUT_THE_CARS_TYPE = "the copy of the car's own type file is not on this PC"
+FOR_WANT_OF = (WITHOUT_THE_CARS_FILES, WITHOUT_THE_CARS_TYPE)
 LEFT_OUT = "left out for want of the car's own files"   # the note's word for the tests that were
 
 
@@ -147,7 +158,7 @@ def left_out(said: str) -> list[tuple[str, str]]:
 def only_the_cars_files(why: list[tuple[str, str]], count: int) -> bool:
     """Whether everything a group left out was left out for want of the car's own files: every one that the runner
     counted is named, and every one gives that reason and no other."""
-    return count > 0 and len(why) == count and all(reason == WITHOUT_THE_CARS_FILES for _, reason in why)
+    return count > 0 and len(why) == count and all(reason in FOR_WANT_OF for _, reason in why)
 
 
 def run_group(patterns: list[str]) -> tuple[bool, int, float, str, list[str]]:
@@ -169,6 +180,12 @@ def run_group(patterns: list[str]) -> tuple[bool, int, float, str, list[str]]:
         why, count = left_out(named.stderr), re.search(r"skipped=(\d+)", last)
         good = named.returncode == 0 and only_the_cars_files(why, int(count.group(1)) if count else 0)
         out = [name for name, _ in why] if good else []
+        if not good:
+            # Said in so many words: the runner's own last line says "OK", and whoever reads it has to be told what was wrong.
+            other = [f"{name}: {reason}" for name, reason in why if reason not in FOR_WANT_OF]
+            said = ("left out for another reason than the want of the car's own files:\n  " + "\n  ".join(other) if other
+                    else "something was left out, and the runner did not name every test that was")
+            return good, ran, time.time() - began, done.stderr[-5000:] + "\n" + said + "\n", out
     return good, ran, time.time() - began, done.stderr[-6000:], out
 
 
@@ -214,6 +231,11 @@ def main() -> int:
     NOTE.unlink(missing_ok=True)                 # whatever happens below, an old note must not outlive it
     tools = build.llvm()
     build.build_piece_image(tools)               # first: the unit's program carries the piece
+    # The unit's program, before any program of the tests is built. It is built once more when they all are, from the
+    # sources as they are then, and has to be these same bytes: a source that changes while the builds run is in the
+    # program the tests run or in the unit's, and not in both (the ninth reader of 2026-12-31, finding 4: the made-up
+    # unit's program was built some builds before the unit's, and only the unit's was held across the tests).
+    before = build.build_unit(tools).read_bytes()
     build.build_pc(tools)
     build.build_pcgl(tools)
     build.build_standin(tools)
@@ -221,19 +243,40 @@ def main() -> int:
     build.build_second_test(tools)               # and the part that places it, with a made-up phone program around it
     build.build_face2_test(tools)                # the face's part of the second picture, with everything around it made up
     build.build_plane2_test(tools)               # the driver display's plane, with a made-up display driver
+    build.build_piece_image(tools)               # (the piece once more: its test program above was built from the sources as they are now)
     image = build.build_unit(tools)
     first = image.read_bytes()                   # the program the tests below run beside; the file itself is rebuilt later
+    if first != before:
+        print("\nThe program built after the programs of the tests is not the one built before them: a source changed while "
+              "the builds ran, or the build does not give the same bytes twice. Nothing was noted.")
+        return 1
+    # The files of the program's picture. The tests draw the ones in the made-up unit's folder; a package takes the ones in
+    # the unit's folder. Both folders are made by one function from the same sources, a moment apart: they have to hold the
+    # same five files now, and the unit's folder the same five still when the tests have run. (Until version 1.0 the note
+    # took the sums of the unit's folder as it was built after the tests, and only the program was compared across the
+    # run: a source of the page that changed while the tests ran, a text or a line of the QML, went into the note as
+    # tested with no test having drawn it. Found by the reader of the page on 2026-12-31.)
+    drawn = {name: sha256(build.OUT / "standin" / name) for name in build.QML_FILES}
+    if {name: sha256(image.parent / name) for name in build.QML_FILES} != drawn:
+        print("\nThe files of the program's picture in the unit's folder are not the ones the tests are about to draw: a source "
+              "of the page changed between the two builds. Nothing was noted.")
+        return 1
     good, ran, alone, out = run_tests()
     if not good:
         print("\nThe tests did not all run and pass. Nothing was noted, and no package can be written for a stick.")
         return 1
+    build.build_piece_image(tools)
     if build.build_unit(tools).read_bytes() != first:
         print("\nThe program built after the tests is not the one built before them: the sources changed while "
               "the tests ran, or the build does not give the same bytes twice. Nothing was noted.")
         return 1
+    if {name: sha256(image.parent / name) for name in build.QML_FILES} != drawn:
+        print("\nThe files of the program's picture built after the tests are not the ones the tests drew: a source of the "
+              "page changed while the tests ran. Nothing was noted.")
+        return 1
     note = {"sha256": hashlib.sha256(first).hexdigest(), "tests": ran,
             "when": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
-            "picture": {name: sha256(image.parent / name) for name in build.QML_FILES}}
+            "picture": drawn}
     if alone:
         note["passed only when run by themselves"] = alone
     if out:
@@ -242,8 +285,8 @@ def main() -> int:
     print(f"\nPassed{', with ' + str(len(out)) + ' left out' if out else ''}. Noted in {NOTE}:\n"
           f"  program sha256 {note['sha256']}\n  {note['tests']} tests, {note['when']}")
     if out:
-        print("  left out, because this PC has no copies of the car's own libraries (they are never in the repository):\n    "
-              + "\n    ".join(out))
+        print("  left out, because this PC has no copies of the car's own files (its libraries, its type: they are never in the "
+              "repository):\n    " + "\n    ".join(out))
     return 0
 
 

@@ -252,7 +252,7 @@ class TheBuiltInPlan(Standin):
         first, second = self.unit.outs[0], out
         self.assertNotEqual(first, second)
         handed = (first / "ridge.log").read_text(encoding="utf-8")
-        for expected in ("Ridgelauncher 0.", "started by the car's interface; this stick holds 0 earlier starts without work and 0 with, and allows 1 with",
+        for expected in ("Ridgelauncher 1.", "started by the car's interface; this stick holds 0 earlier starts without work and 0 with, and allows 1 with",
                          "starting a second copy of this program", "started a second copy of this program to do the work",
                          "the second copy is there after", "leaving, code 0"):
             self.assertIn(expected, handed)
@@ -290,6 +290,45 @@ class TheBuiltInPlan(Standin):
         self.assertLessEqual(made, {"home.txt", "home.2.txt", "proving.txt", "proven.txt", "status.txt", "at-home.txt", "ridge.log", "files.tsv",
                                     "ended.txt", "facing.txt", "second.txt", "second.2.txt", "phone.txt", "phone.2.txt"})
 
+    def test_a_stick_that_says_nothing_gets_nothing_but_what_the_unit_held_for_it(self):
+        """From version 1.0. Until then every stick with the folder RIDGE and no word for the copy got the report of the unit
+        and its lists, which hold the car's own identity (in our car's: its VIN in the registry and in the tree of files),
+        and the public install guide tells strangers to make exactly such a stick for their logs and to send on what it
+        brings (the first reader of the public pages, 2026-12-31). Now the report is asked for in so many words
+        (RIDGE\\unit.txt: the test below), and a stick that says nothing gets no file of that kind at all."""
+        unit = support.Unit()
+        self.addCleanup(unit.close)
+        typical(unit)
+        stick = unit.stick(unit=False)
+        self.assertEqual(sorted(p.name for p in (stick / "RIDGE").iterdir()), [])        # the folder, and nothing in it
+        code, log, _ = unit.start()
+        self.assertEqual(code, 0, log)
+        self.assertNotIn("VIOLATION", log, log)
+        self.assertIn("the stick has neither RIDGE\\auto.txt nor RIDGE\\unit.txt: it asks for nothing but what the unit held for it", log)
+        for never in ("job:", "report:", "the stick asks for"):
+            self.assertNotIn(never, log)
+        written = sorted(p for p in (stick / "RIDGE" / "out").rglob("*") if p.is_file())
+        self.assertLessEqual({p.name for p in written}, {"ridge.log", "handing.txt", "work.txt", "ended.txt"})   # the two starts' logs and their words
+        # Nothing that was read from the unit lies on the stick: its three small words are the program's own text, and its
+        # logs name none of the made-up unit's programs, which a report or a list of windows would. (The first form of this
+        # check was handed an empty text in the log's place and looked at nothing: the eighth reader of 2026-12-31, 1.3.)
+        for path in written:
+            data = path.read_bytes()
+            if path.name == "ridge.log":
+                for of_the_unit in (b"udevice.exe", b"HMIManager.exe", b"report.txt written", b"tree.txt written", b"registry.txt written"):
+                    self.assertNotIn(of_the_unit, data, path)
+            else:
+                self.assertIn(data, (b"took the work on\r\n", b"started\r\n", b"done\r\n"), path)
+        work = [p.parent for p in written if p.name == "work.txt"]
+        self.assertEqual(len(work), 1)
+        self.assertEqual(sorted(p.name for p in work[0].iterdir()), ["ended.txt", "ridge.log", "work.txt"])
+        self.assertEqual((work[0] / "ended.txt").read_bytes(), b"done\r\n")
+        # A start after it with the same stick has nothing to do, and still writes no report.
+        code, log, _ = unit.start()
+        self.assertEqual(code, 0, log)
+        self.assertIn("the work is done and on this stick: nothing is started", log)
+        self.assertEqual({p.name for p in (stick / "RIDGE" / "out").rglob("*") if p.is_file()} - {"ridge.log", "handing.txt", "work.txt", "ended.txt"}, set())
+
     def test_without_auto_txt_the_stick_gets_the_report_and_the_lists_and_no_copy(self):
         unit = support.Unit()
         self.addCleanup(unit.close)
@@ -297,7 +336,7 @@ class TheBuiltInPlan(Standin):
         unit.stick()
         code, log, out = unit.start()
         self.assertNotIn("VIOLATION", log, log)
-        self.assertIn("the stick asks for the report and the lists only", log)
+        self.assertIn("the stick asks for the report and the lists only: it has RIDGE\\unit.txt and no RIDGE\\auto.txt", log)
         self.assertIn("job: ended in state 2", log)
         self.assertEqual(sorted(p.name for p in out.iterdir()),
                          ["ended.txt", "registry.txt", "report.txt", "ridge.log", "tree.txt", "windows.txt", "work.txt"])
@@ -607,7 +646,7 @@ class TheStick(Standin):
         self.assertEqual(len(folders), 2, log)
         self.assertEqual(out, folders[1])
         text = (out / "ridge.log").read_text(encoding="utf-8")
-        for expected in ("Ridgelauncher 0.", "job: copy asked for", "job: copy started", "job: ended in state 2"):
+        for expected in ("Ridgelauncher 1.", "job: copy asked for", "job: copy started", "job: ended in state 2"):
             self.assertIn(expected, text)
         self.assertEqual([r[0] for r in self.check_copies(out)], ["ok"])
 

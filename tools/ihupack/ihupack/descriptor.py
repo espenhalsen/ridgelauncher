@@ -83,12 +83,19 @@ def descriptor_text(entries, destination, sub_version=DEFAULT_SUB_VERSION, stamp
 
     ``entries`` is a list of ``(name, length, crc32, offset)``, one per file.
     """
-    if not 1 <= len(entries) <= 99:
-        raise VbfError("the module count field holds two decimal digits; got %d files" % len(entries))
+    # The count of modules is written as the unit reads it: two HEXADECIMAL digits. The unit's installer takes the
+    # number after "M=" in base 16, as it takes every other number of this text, and then looks for that many module
+    # records, giving the whole file up at the first one it does not find (verified by us on 2027-01-01, by reading our
+    # copy of the unit's own installer). Until that day this tool wrote the count in decimal, which is the same two
+    # signs for up to nine files, and every package before version 1.0.0 had nine or fewer. The package of version
+    # 1.0.0, the first with ten files, said "M=10": the unit looked for sixteen modules and answered that it could not
+    # read the file (test T-0024).
+    if not 1 <= len(entries) <= 0xFF:
+        raise VbfError("the module count field holds two hexadecimal digits; got %d files" % len(entries))
     total = sum(length for _, length, _, _ in entries)
     if total > 0xFFFFFFFF:
         raise VbfError("total payload is larger than the 32-bit size field")
-    parts = ["M=%02d,Z=%08X,W=%s,V=%s" % (len(entries), total, sub_version, stamp)]
+    parts = ["M=%02X,Z=%08X,W=%s,V=%s" % (len(entries), total, sub_version, stamp)]
     for name, length, checksum, offset in entries:
         parts.append(
             "S=%02X,N=%08X,B=%s,L=%08X,A=%08X,C=%08X,P=%s"

@@ -13,9 +13,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/img/badge-status.svg" alt="Pre-release: 0.10.0" height="22">
-  <img src="docs/img/badge-car.svg" alt="Runs in: Volvo V90, model year 2020" height="22">
-  <img src="docs/img/badge-unit.svg" alt="Head unit: Sensus Connect" height="22">
+  <img src="docs/img/badge-status.svg" alt="Release: 1.0.0" height="22">
+  <img src="docs/img/badge-car.svg" alt="Tested on: Volvo V90, model year 2020" height="22">
+  <img src="docs/img/badge-unit.svg" alt="Head unit: Sensus Connect, IHU 3.2" height="22">
+  <img src="docs/img/badge-languages.svg" alt="Languages: 10" height="22">
   <img src="docs/img/badge-licence.svg" alt="Licence: GPL-3.0-or-later" height="22">
 </p>
 
@@ -32,39 +33,66 @@
   <img src="docs/img/guidance-1.jpg" alt="The phone's guidance in the driver display of a Volvo V90" width="100%">
 </p>
 
-Ridgelauncher, or Ridge for short, is an open-source app for Volvo cars with Sensus Connect. It lets CarPlay use the full height of the centre screen and puts the phone's own navigation view where the car's map sits in the driver display. So far it works in one car: a V90 from model year 2020. It is developed by Halsen Utvikling and released under the GNU General Public License, version 3 or later.
+Ridgelauncher, or Ridge for short, is an open-source app for Volvo cars with Sensus Connect. It gives CarPlay the full height of the centre screen and puts your phone's own navigation view where the car's map sits in the driver display. You install it once from a USB stick. After that the car starts it by itself when it was the app you used last, in the language you choose. It is developed by Halsen Utvikling and released under the GNU General Public License, version 3 or later.
 
 Ridge is an independent project. It is not made or endorsed by Volvo or Apple.
 
 ## What you get
 
-- **CarPlay in full height.** The picture runs from the car's top bar down to the climate row, and you tap and swipe in it as usual, with one finger.
+- **CarPlay at full height.** The picture runs from the car's top bar down to the climate row, and you tap and swipe in it as usual, with one finger.
 - **Your phone's map in the driver display.** The map and turn-by-turn guidance from your phone, right behind the wheel.
-- **Install once.** The car starts Ridge by itself. When your phone connects after Ridge is up, CarPlay opens in full height without a touch.
+- **Install once.** The car starts Ridge by itself. When your phone connects after Ridge is up, CarPlay opens at full height without a touch.
+- **Ten languages.** A flag on Ridge's page opens the list: English, Dansk, Deutsch, Español, Français, Italiano, Nederlands, Norsk, Suomi and Svenska. Ridge remembers your choice.
 - **The reversing camera.** It still takes the screen when it needs it, and CarPlay returns by itself afterwards.
 - **Two switches.** Full height and the map behind the wheel can each be turned off on Ridge's own page.
 
 <p align="center">
-  <img src="docs/img/both-screens-2.jpg" alt="Both screens at once: the phone's map behind the wheel and CarPlay in full height on the centre screen" width="100%">
+  <img src="docs/img/both-screens-2.jpg" alt="Both screens at once: the phone's map behind the wheel and CarPlay at full height on the centre screen" width="100%">
 </p>
 
-## Status
+## Tested on
 
-**Version 0.10.0 is a pre-release of 1.0.0, and the first version you can install yourself.** It runs in a Volvo V90 from model year 2020. On its first day the car started it by itself on three drives of three, it asked the car for the full-height view nine times and got it nine times, and no part of Ridge ended on a fault. It is also new: that day was 26 minutes of running, and the longest CarPlay session was seven minutes. [The release notes](CHANGELOG.md) say what it does, what is known about it, and what we saw that day and do not understand.
+Version 1.0.0 is developed and tested on this car:
 
-We release as we go. Version 1.0.0 is to have a choice of language in the app, English and Norwegian, and comes when this pre-release has held up in ordinary driving.
+| | |
+|---|---|
+| Car | Volvo V90, model year 2020 |
+| Head unit | Sensus Connect. Volvo's support pages list cars of this model and age as IHU 3.2 |
+| Head unit hardware | Part 32141085 AA, as the unit itself reports it |
+| Car software | 5.1.17, as the Volvo Cars app shows it |
+| Driver display | 12.3 inches |
+| Phone | iPhone with iOS 27, on a cable |
 
-We want to bring Ridge to more models and software versions. Before Ridge changes anything in the car's phone program, it checks that the program is the build it knows. On any other build it changes nothing there.
+Ridge looks at the software in the head unit, not at the model name on the car. Before it changes anything in the car's phone program, it checks that the program is the exact build it knows. A Volvo with the same head unit and the same software should pass that check, whatever the model. On any other build Ridge changes nothing there, and its page says so. We do not know whether the number in the Volvo Cars app tells the head unit's software apart. Ridge's own check is what tells.
+
+**We want Ridge on more head units, and that starts with someone trying it.** If you drive another model, another model year or a car with the smaller driver display, [install it](docs/install.md), see what Ridge's page says, and tell us in an issue. Trying has a price: the install removes the car's Gracenote music database on any car that takes the package. A report that says "it works" is as useful to us as one that says "Ridge does not know this car". [Your car](docs/install.md#your-car) tells you what to expect and what to send.
+
+## Where it stands
+
+**Version 1.0.0 was released on 1 January 2027.** It is the version with ten languages, and it carries what the first day in the car asked for.
+
+- **In the car.** The pre-release before it, version 0.10.0, started by itself on three drives of three on its first day and was given the full-height view nine times of nine, and no part of Ridge ended on a fault. Version 1.0.0 went into the same car on the day of its release, and the owner went through the whole app there: the chooser and several of its languages, CarPlay at full height and the map behind the wheel, both switches off and on, and the language kept over a restart of the car. Its logs are not read yet.
+- **What did not change.** What Ridge writes in the car's own programs is what 0.10.0 wrote, and nothing else. The small piece that runs inside the car's phone program is byte for byte the one that ran eleven drives in the prototype and the first day of the pre-release.
+- **At the desk.** Before it went to the car it passed 1,406 tests on a PC, most of them against a made-up head unit. Four independent machine readers, none of which had written what it read, went through its code and its texts. Sixty of its new rules were broken on purpose, one at a time, to see that something notices: a test did for 59, and the build itself refuses the last. Every page was drawn in all ten languages with the car's own type, to see that each text has room.
+
+[The release notes](CHANGELOG.md) say what is new, what is known about it and what has not been tried yet.
+
+<p align="center">
+  <img src="docs/img/language-list.png" alt="Ridge's first page with the list of ten languages open" width="70%">
+</p>
+
+*Ridge's first page with the list of languages open. This picture is drawn on a PC from the app's own page files. In the car the letters are the car's own.*
 
 ## Install
 
-You need the release file, a USB stick and a few minutes in the car. [Installing Ridge](docs/install.md) has the steps, and tells you what installing costs: it removes the car's Gracenote music database. Volvo's own free update is reported to put a database back. In our car it is not the one the car was delivered with.
+You need the release file, a USB stick and a few minutes in the car. [Installing Ridge](docs/install.md) has the steps, and tells you what installing costs: it removes the car's Gracenote music database. Volvo's own free update is reported to put a database back. It is not the database our car was delivered with.
 
 ## Coming next
 
-- Version 1.0.0, with a choice of language in the app. Its texts are in Norwegian today.
+- More head units. If yours is not the one above, see "Taking part" below.
 - A desktop launcher that prepares the USB stick for your car.
-- More cars. If you want to help with yours, see "Taking part" below.
+- A way for Ridge to bring the phone's connection up anew by itself. Today a phone that was plugged in before Ridge was ready has to be unplugged and plugged in again.
+- Translations read by people who speak the languages.
 
 ## How it works
 
@@ -83,24 +111,24 @@ While it runs, Ridge writes nothing to the software stored in your car. It chang
 
 What stays in the car is the install: Ridge's own files and data folder, and the loss of the car's Gracenote database.
 
-[docs/safety.md](docs/safety.md) tells you plainly what Ridge changes, how it is tested and what is still ahead. As with any modification of a car, you use it at your own risk.
+[docs/safety.md](docs/safety.md) tells you what Ridge changes, how it is tested and what is still ahead. As with any modification of a car, you use it at your own risk.
 
 ## How it was made
 
-Ridge went from a first idea to both screens working in eight days, with a head unit that restarted itself on day three and a good many visits to the car in between. On the ninth day it ran without a USB stick. [The timeline](docs/timeline.md) tells it as it happened, and [How the work is done](docs/method.md) describes the habits behind it.
+Ridge went from a first idea to both screens working in eight days, with a head unit that restarted itself on day three and a good many visits to the car in between. On the ninth day it ran without a USB stick, and on the tenth it spoke ten languages. [The timeline](docs/timeline.md) tells it as it happened, and [How the work is done](docs/method.md) describes the habits behind it.
 
 <p align="center">
   <img src="docs/img/wrong-colours.jpg" alt="Day five: the first tall picture, shown by the car in green and magenta" width="49%">
-  <img src="docs/img/full-screen-holds.jpg" alt="Day seven: CarPlay in full height, with a finger on the screen" width="49%">
+  <img src="docs/img/full-screen-holds.jpg" alt="Day seven: CarPlay at full height, with a finger on the screen" width="49%">
 </p>
 
-*Left: day five, the first tall picture, in the wrong colours. Right: day seven, CarPlay in full height and a touch that reaches the phone.*
+*Left: day five, the first tall picture, in the wrong colours. Right: day seven, CarPlay at full height and a touch that reaches the phone.*
 
 ## What is in this repository
 
 | Folder | What it holds |
 |---|---|
-| `app/` | Ridgelauncher itself, with its build setup and its tests |
+| `app/` | Ridgelauncher itself, with its build setup, its tests and its language files |
 | `tools/` | Our own tools: a packer and inspector for USB app packages, a scanner for what the app brings back from the car, a reader for machine code, and a reader for the head unit's identity |
 | `design/` | The design system, the prototype of the app's screens, and the mark |
 | `docs/` | How Ridge is installed and built, how it works, what it does to the car, how the work is done, and how it went |
@@ -114,7 +142,11 @@ The app builds with its own build setup, and its tests run on a PC against a mad
 
 ## Taking part
 
-Questions, corrections and reports from other cars are welcome as issues. If you want to help bring Ridge to a car we do not know yet, tell us the model, the model year and the software version.
+There are three good ways in, and none of them needs you to write code.
+
+- **Try it on your car.** Another model, another model year, another driver display: install Ridge and tell us what its page said, in an issue. [Your car](docs/install.md#your-car) has the details, and Ridge's logs tell us the rest.
+- **Read your language.** Danish, German, Spanish, French, Italian, Dutch, Finnish and Swedish were translated by machine and have not yet been read by someone who speaks them. Each language is one plain text file in `app/lang/`, one line for each text. A better word is a one-line change, and an issue with the line is enough.
+- **Ask, correct, report.** Questions, corrections and reports are welcome as issues. If something on these pages is wrong, we want to know.
 
 ## Licence
 

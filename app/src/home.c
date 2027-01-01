@@ -4,13 +4,16 @@
  * docs/plans/2026-12-31-version-0.10-design.md, sections 3 and 4).
  *
  * Until version 0.10 a start without the stick did nothing and wrote nothing. From this version it does by itself what the
- * stick's plans told the versions before it to do, and two small records in the program's data folder take the place of
+ * stick's plans told the versions before it to do, and small records in the program's data folder take the place of
  * the two things the stick was needed for: the driver's word, and the count of starts that went wrong.
  *
  *   THE SETTINGS (settings.txt and settings.2.txt): whether the phone's picture is to stand in full height, and whether the
  *   phone's map is to stand in the driver display. They are the driver's own word for what this program changes in the
  *   car's phone program (until this version: the stick's file RIDGE\write.txt). Two files that are not there, or of which
  *   neither can be read, mean both on: that is what the program is installed for.
+ *
+ *   THE LANGUAGE (language.txt and language.2.txt; from version 1.0): which of the languages the program carries the
+ *   driver chose on the page. Without it the program speaks English.
  *
  *   THE RECORD OF STARTS (home.txt and home.2.txt): the guard against a start that takes the unit down again and again.
  *   A program that the car starts by itself at every drive must not be able to do that (test T-0006 showed what one such
@@ -124,25 +127,32 @@ static i32 pair_load(const wch *const names[2], const char *head, char *text, u3
     return length[best];
 }
 
-/* `body`: the record's lines after its count. Written into the file that does not hold the newest whole record, whole,
- * pushed down to the storage. 1 when all of it went. */
-static int pair_save_once(const wch *const names[2], const char *head, const char *body)
+/* One whole record into one file, with the count that is given: whole, pushed down to the storage. 1 when all of it went. */
+static int pair_write(const wch *name, const char *head, u32 count, const char *body)
 {
-    char text[RECORD_CAP], before[RECORD_CAP];
-    u32 count = 0;
-    int in = -1;
+    char text[RECORD_CAP];
     i32 n;
     HANDLE file;
-    pair_load(names, head, before, &count, &in);
-    n = fmt(text, (i32)sizeof text - 16, "%scount %u\n%s", head, count + 1, body);
+    n = fmt(text, (i32)sizeof text - 16, "%scount %u\n%s", head, count, body);
     n += fmt(text + n, (i32)sizeof text - n, "end %08x\n", crc32_update(0, text, (uptr)n));
-    file = data_create(names[in == 0 ? 1 : 0]);
+    file = data_create(name);
     if (file == BAD_HANDLE) return 0;
     if (!file_write(file, text, (u32)n)) {
         file_close(file);
         return 0;
     }
     return out_close(file);
+}
+
+/* `body`: the record's lines after its count. Written into the file that does not hold the newest whole record, with that
+ * record's count and one more. 1 when all of it went. */
+static int pair_save_once(const wch *const names[2], const char *head, const char *body)
+{
+    char before[RECORD_CAP];
+    u32 count = 0;
+    int in = -1;
+    pair_load(names, head, before, &count, &in);
+    return pair_write(names[in == 0 ? 1 : 0], head, count + 1, body);
 }
 
 /* A file that cannot be made at one moment (the other copy of the program is writing its own word into the same one: a file
@@ -201,6 +211,80 @@ int settings_write(const Settings *in)
     return pair_save(settings_files, settings_head, body);
 }
 
+/* ---- the language (from version 1.0) ---- */
+
+/* Which language the page and the tile speak: the two small letters of a language file (app/lang), as the driver chose
+ * them on the page. A record of its own, and not a line of the settings: the settings are the driver's word for what is
+ * changed in the car, and the working copy writes them too, from what it read a moment before (copy.c). Nothing that is
+ * only words is put where writing it could ever cost a switch. Two files that are not there, or of which neither can be
+ * read, or a record that names no language: the program speaks its first language (face.c). */
+static const wch *const language_files[2] = { L"language.txt", L"language.2.txt" };
+static const char language_head[] = "ridge language 1\n";
+
+static int small_letter(char c)
+{
+    return c >= 'a' && c <= 'z';
+}
+
+/* out: the two letters and a nought, or a nought alone. 1 when a record was read that names two small letters; 0 when none
+ * was ever written, or the newest whole one names none; -1 when files are there and neither can be read now. Files that
+ * cannot be read at one moment are asked twice more: the other copy of the program never writes them, but the unit's own
+ * storage may be busy. */
+int language_read(char out[3])
+{
+    char text[RECORD_CAP];
+    u32 count;
+    int in;
+    i32 tries, n = 0, at;
+    out[0] = out[1] = out[2] = 0;
+    for (tries = 0; tries < 3 && !n; tries++) {
+        if (tries) os_sleep(30);
+        n = pair_load(language_files, language_head, text, &count, &in);
+        if (!n && !data_there(language_files[0]) && !data_there(language_files[1])) return 0; /* none was ever written */
+    }
+    if (!n) return -1; /* there, and not to be read now */
+    for (at = 0; at < n;) {
+        i32 end = at;
+        while (end < n && text[end] != '\n') end++;
+        if (end - at == 7 && memcmp(text + at, "lang ", 5) == 0 && small_letter(text[at + 5]) && small_letter(text[at + 6])) {
+            out[0] = text[at + 5];
+            out[1] = text[at + 6];
+            return 1;
+        }
+        at = end + 1;
+    }
+    return 0;
+}
+
+/* 1 when it is written whole. Anything but two small letters is not written at all.
+ *
+ * Where the record is there and cannot be read at this moment, the choice is written all the same: into BOTH files, the
+ * one after the other, with the counts 1 and 2, and asked of no reading. (Not as with the settings and the record of
+ * starts, whose writers write nothing then: those two must never be written anew from a guess, and this one holds nothing
+ * to guess. A file that was cut short at the very first writing would otherwise keep every later choice from being kept,
+ * for good.) Both files then hold this choice, whatever either held and whatever can be read a moment later, so that no
+ * older choice can be the newest at the next start. (The eighth reader of 2026-12-31, doubt 2.6: written once, by the
+ * ordinary way, such a choice takes the lowest count, and an older one in the other file is the newest again. The ninth
+ * reader, finding 3: written twice by the ordinary way, which asks at each writing which file is the newest, the second
+ * writing undid the first where the reading failed, worked and failed again, and did nothing where it failed
+ * throughout.) 1 only when both went: with one of them the older choice may still be the newest, and the log says that
+ * the choice could not be written. */
+int language_write(const char *id)
+{
+    char body[16], before[3];
+    int first = 0, second = 0;
+    i32 tries;
+    if (!small_letter(id[0]) || !small_letter(id[1]) || id[2]) return 0;
+    fmt(body, (i32)sizeof body, "lang %s\n", id);
+    if (language_read(before) >= 0) return pair_save(language_files, language_head, body);
+    for (tries = 0; tries < SAVE_TRIES && !(first && second); tries++) {
+        if (tries) os_sleep(40);
+        if (!first) first = pair_write(language_files[0], language_head, 1, body);
+        if (!second) second = pair_write(language_files[1], language_head, 2, body);
+    }
+    return first && second;
+}
+
 /* ---- the record of starts ---- */
 
 static const wch *const home_files[2] = { L"home.txt", L"home.2.txt" };
@@ -231,9 +315,20 @@ static volatile i32 last_word_said;
 static int record_put(const HomeRecord *in, int once)
 {
     char body[96];
-    fmt(body, (i32)sizeof body, "failed %u\nunit %u\nticks %u\nsafe %u\ngone %u\n", in->failed, in->unit, in->ticks, in->safe ? 1u : 0u,
-        last_word_said ? 2u : in->gone > 2u ? 0u : in->gone);
-    return once ? pair_save_once(home_files, home_head, body) : pair_save(home_files, home_head, body);
+    u32 gone = last_word_said ? 2u : in->gone > 2u ? 0u : in->gone;
+    int written;
+    fmt(body, (i32)sizeof body, "failed %u\nunit %u\nticks %u\nsafe %u\ngone %u\n", in->failed, in->unit, in->ticks, in->safe ? 1u : 0u, gone);
+    written = once ? pair_save_once(home_files, home_head, body) : pair_save(home_files, home_head, body);
+    /* The word may have been said while this text was on its way to the file: a writing of the work thread that had made
+     * its text before the fault came lands after the copy's last word, or over it, and says the older thing (the seventh
+     * reader of 2026-12-31, doubt 2.1: the flag covered the two small reads, and not the making of the file, the write and
+     * the pushing down to storage). So the flag is looked at once more when the write is done, and what was written
+     * without the word is written again with it. (The copy's own one try is the other way round, and writes it already.) */
+    if (!once && gone != 2u && last_word_said) {
+        fmt(body, (i32)sizeof body, "failed %u\nunit %u\nticks %u\nsafe %u\ngone %u\n", in->failed, in->unit, in->ticks, in->safe ? 1u : 0u, 2u);
+        written = pair_save(home_files, home_head, body);
+    }
+    return written;
 }
 
 int home_record_write(const HomeRecord *in)

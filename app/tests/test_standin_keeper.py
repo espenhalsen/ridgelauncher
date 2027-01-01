@@ -452,14 +452,27 @@ class StageThree(Kept):
         return self.kept(stage, ms)
 
     def test_the_take(self):
-        self.status_at(3900, "phase", "owner", "word", "calls", "calls_failed", "pictures", "hidden", "told_height")
+        # (Read at 4.3 s: the forty pictures take 1.4 s from the take, and the take comes at 2.35 to 2.5 s, by where the
+        # keeper's looks fall. At 3.9 s, where this was read until 2027-01-01, the last pictures were 50 ms away at the
+        # later take; the keeper is ended at 4.9 s at the earliest.)
+        self.status_at(4300, "phase", "owner", "word", "calls", "calls_failed", "pictures", "hidden", "told_height")
         log = self.taken()
         own = self.own(log)
-        for line in ("idle -> waiting: the large view is up and a phone is there",
-                     "the phone program is row 18 of the table of servers; its queue of calls is open",
+        for line in ("the phone program is row 18 of the table of servers; its queue of calls is open",
                      "the phone is asked for its screen (try 1); the home screen's word is 6 again (2)",
                      "waiting -> ours: the phone program took the word"):
             self.assertIn(line, own, log)
+        # From idle to waiting, by one of the keeper's two ways. With no phone there it looks four times a second, and the
+        # made-up phone takes 60 ms from its first word to being connected: a look that falls inside those 60 ms sees a phone
+        # that is coming, and the next sees it there; a look that falls beside them sees it there at once. (Until 2026-12-31
+        # this test asked for the second way alone. The looks fell beside the 60 ms at every run on this PC, until the work
+        # of a start with a stick began some hundredths of a second later, and then they fell inside at every run. Tried
+        # with the keeper begun 100 and 200 ms later: beside again. private/desk/2026-12-31/take-phase.txt.)
+        at_once = "idle -> waiting: the large view is up and a phone is there"
+        in_two = ["idle -> a phone is coming: the large view is up and a phone is coming",
+                  "a phone is coming -> waiting: the large view is up and a phone is there"]
+        steps = [line for line in own if " -> " in line and line.split(":")[0] in ("idle -> waiting", "idle -> a phone is coming", "a phone is coming -> waiting")]
+        self.assertIn(steps, ([at_once], in_two), log)
         # What is written for it, in order: the owner word and the byte that has the phone asked, under the queue's lock and
         # before the call; and the home screen's own word back after the phone program has taken ours.
         writes = [w for w in self.writes(log) if w[0] in (self.OWNER, self.ASK, self.WORD_AT)]

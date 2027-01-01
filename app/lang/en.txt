@@ -1,0 +1,80 @@
+# Ridge: the texts a driver sees, in English. This file is the source: every other language has exactly its keys.
+# (Only a line that begins with this sign is a note. Everything behind " = " is the text, to the end of the line.)
+name = English
+code = EN
+flag = gb
+
+state.not_connected = Not connected
+state.waiting = Waiting
+state.off = Off
+state.stopped = Stopped
+state.connected = Connected
+
+title.connect = Connect your phone
+title.cable = Unplug and replug the cable
+title.off = Ridge is switched off
+title.paused = Ridge is paused
+title.next_drive = Ridge waits until the next drive
+title.unknown_car = Ridge does not know this car
+title.ready = CarPlay is ready
+title.phone_connected = The phone is connected
+title.stick = The USB stick is in
+
+text.cable_full = The phone connected before Ridge was ready. Plug it in again, and CarPlay opens at full height.
+text.cable_map = Plug the phone in again, and the map comes up behind the wheel.
+text.off = Turn on full screen or map behind the wheel in settings.
+text.paused = Something went wrong twice in a row. Ridge changes nothing until you start it again.
+text.next_drive = Something in the car was not as Ridge knows it. Ridge does nothing more on this drive.
+text.unknown_car = The software in this car is not the version Ridge is made for. Nothing has been changed.
+text.ready = Tap to open CarPlay at full height.
+text.map_only_connected = The map is behind the wheel. Full screen is off.
+text.stick = Ridge starts again when the stick has been taken out.
+text.connect_both_first = CarPlay opens at full height. The map behind the wheel comes from the second time you connect.
+text.connect_both = CarPlay opens at full height, and the map comes up behind the wheel.
+text.connect_full = CarPlay opens at full height. Map behind the wheel is off.
+text.connect_map_first = The map behind the wheel comes from the second time you connect. Full screen is off.
+text.connect_map = The map comes up behind the wheel. Full screen is off.
+
+button.settings = Settings
+button.start_again = Start again
+button.open_carplay = Open CarPlay
+button.about = About Ridge
+button.done = Done
+button.back = Back
+button.close = Close
+
+wait.title.no_picture = The phone's picture cannot be shown
+wait.title.borrowed = The car has borrowed the screen
+wait.title.picture = Waiting for the picture from the phone
+wait.title.connecting = Connecting to the phone
+wait.text.no_picture = Something in the car stopped the picture last time. Close this and use CarPlay in the car's own window.
+wait.text.borrowed = CarPlay comes back when the car is done.
+wait.text.connecting = CarPlay opens here in a moment.
+wait.text.connect = CarPlay opens here when the phone is connected.
+
+settings.full.name = Full screen
+settings.full.about = CarPlay at full height.
+settings.map.name = Map behind the wheel
+settings.map.about = Your phone's map in the driver display.
+settings.off = Off
+settings.on = On
+settings.applies = Applies from the next time the phone connects.
+settings.ended_by_ridge = Switched off by Ridge. Turn on to try again.
+
+about.name = Name
+about.developer = Developer
+about.version = Version
+about.licence = Licence
+about.disclaimer = Ridge is not made by the car maker or the phone maker, and is not affiliated with them.
+
+tile.full = CarPlay opens at full height
+tile.map = The map comes up behind the wheel
+tile.cable_full = The phone came before Ridge was ready
+tile.cable_map = Then the map comes up behind the wheel
+tile.off = Turn it on in settings
+tile.paused = Open Ridge to start again
+tile.next_drive = Ridge does nothing more on this drive
+tile.unknown_car = Nothing has been changed
+tile.ready = Open Ridge for CarPlay at full height
+tile.map_only_connected = The map is behind the wheel
+tile.stick = Take it out to use Ridge

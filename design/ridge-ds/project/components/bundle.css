@@ -70,6 +70,19 @@ body { margin: 0; background: var(--ground); color: var(--ink); font-family: var
 .rg-phone--stock { top: calc(var(--phone-stock-y) - var(--status-h)); height: var(--phone-stock-h); }
 .rg-phone b { font-size: 28px; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--ink); }
 
+/* Language: the button with the flag of the language that holds, and the list that opens upward from it. */
+.rg-flag { flex: none; display: block; width: var(--flag-w); height: var(--flag-h); box-sizing: content-box; border: var(--border-width) solid var(--line-strong); }
+.rg-flag svg { display: block; width: var(--flag-w); height: var(--flag-h); }
+.rg-language { position: relative; display: inline-block; }
+.rg-language__button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); width: 112px; min-height: var(--touch-min); padding: 0; font: inherit; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); background: var(--ground); border: var(--border-strong) solid var(--line-strong); border-radius: var(--radius-none); cursor: pointer; transition: background var(--dur-press) var(--ease-standard); }
+.rg-language__button:active, .rg-language__button[aria-expanded="true"] { background: var(--surface-raised); }
+.rg-language__list { position: absolute; left: 0; bottom: calc(var(--touch-min) + var(--space-2)); display: grid; grid-auto-flow: column; grid-template-rows: repeat(5, var(--touch-min)); grid-auto-columns: var(--lang-cell-w); margin: 0; padding: 0; list-style: none; background: var(--surface); border: var(--border-strong) solid var(--line-strong); }
+.rg-language__list button { display: flex; align-items: center; gap: var(--space-4); width: 100%; height: var(--touch-min); padding: 0 var(--space-3) 0 var(--space-4); font: inherit; font-size: 24px; line-height: 32px; font-weight: 700; text-align: left; color: var(--ink); background: var(--surface); border: 0; border-top: var(--border-width) solid var(--line); border-left: var(--border-width) solid var(--line); border-radius: var(--radius-none); cursor: pointer; }
+.rg-language__list li:nth-child(5n + 1) button { border-top-color: transparent; }
+.rg-language__list li:nth-child(-n + 5) button { border-left-color: transparent; }
+.rg-language__list button:active { background: var(--surface-raised); }
+.rg-language__list button[aria-pressed="true"] { color: var(--on-inverse); background: var(--inverse); }
+
 @media (prefers-reduced-motion: reduce) { .rg-tile, .rg-button { transition: none; } }
 
 /* Logo: the mark as a picture, alone or with the name beside it. */

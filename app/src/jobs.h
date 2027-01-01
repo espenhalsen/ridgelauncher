@@ -38,6 +38,7 @@ int job_start(i32 kind);      /* 0 when one is already running or it could not s
 void job_stop(void);
 int job_running(void);
 int job_wanted_by_stick(void);/* the stick holds RIDGE\auto.txt: start copying without being asked */
+int job_unit_wanted_by_stick(void); /* the stick holds RIDGE\unit.txt: the report of the unit and its lists, which hold the car's identity */
 void job_run_here(i32 kind);  /* same work on the calling thread, for tests and for a unit without a screen */
 
 i32 selftest_run(void);       /* selftest.c: the number of checks that failed */
@@ -119,6 +120,11 @@ int settings_read(Settings *out);        /* 1 when a record was read; without on
 int settings_read_tried(Settings *out);  /* for one who is about to write them anew: 1 read; 0 none was ever written (both on); -1
                                             there, and not to be read now */
 int settings_write(const Settings *in);  /* 1 when it is written whole */
+/* The language the driver chose on the page (from version 1.0): the two small letters of a language file, in a record of
+ * its own. */
+int language_read(char out[3]);          /* 1 when a record names one (out is then its two letters and a nought); 0 none; -1 there,
+                                            and not to be read now */
+int language_write(const char *id);      /* 1 when it is written whole */
 typedef struct {
     u32 failed;  /* starts in a row after which the unit went down within a minute of a risky moment */
     u32 unit;    /* when the unit itself began, by its own clock in seconds, at the last risky moment; nought: not known */

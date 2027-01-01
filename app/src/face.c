@@ -44,6 +44,7 @@
 #include "car.h"
 #include "phone.h"
 #include "second.h"
+#include "texts.h" /* made by the build from app/lang: the tile's two lines in every language the program carries */
 
 /* ---- what is asked of the car's libraries ---- */
 
@@ -467,6 +468,8 @@ static struct {
     int set_read;     /* the settings were read once: a look at which they cannot be read keeps what was read */
     int leave;        /* the phone has gone while the large view is up: the view is to be left at the next calm tick */
     u32 turns;        /* how many turns of a switch the page has sent and this program has dealt with */
+    int lang;         /* the language the page and the tile speak: its place in the list the build made (texts.h) */
+    int lang_known;   /* the record of the language was asked once */
 } home;
 static int at_a_tick; /* refresh was called for a tick of the picture's own, and not from inside a call of the car's */
 static int in_a_car_word; /* how deep this program stands inside words of the car's (car_says): nought when the car is saying nothing */
@@ -592,8 +595,57 @@ static void home_looked_after(const Status *s, int have, u32 age)
     }
 }
 
+/* ---- the language (from version 1.0) ---- */
+
+/* The place of a language in the list the build made from the language files, by its two small letters; -1 when this
+ * program carries no such language, or the word is anything else than two letters. */
+static int language_place(const char *id)
+{
+    int i;
+    for (i = 0; i < LANG_COUNT; i++)
+        if (id[0] == lang_ids[i][0] && id[1] == lang_ids[i][1] && !id[2]) return i;
+    return -1;
+}
+
+/* The language that holds. The record is asked once, at the first asking: only this face writes it. A program that was
+ * told nothing speaks the first language of the list, which is the one the texts are written in; so does one whose
+ * record names a language it does not carry (a record left by another version). */
+static int home_language(void)
+{
+    if (!home.lang_known) {
+        char id[3];
+        int had = language_read(id), place = had > 0 ? language_place(id) : -1;
+        home.lang_known = 1;
+        home.lang = place < 0 ? 0 : place;
+        if (place >= 0) log_line("face: the language is the driver's choice: %s", lang_ids[home.lang]);
+        else if (had > 0) log_line("face: the record names the language %s, which this program does not carry: it speaks %s", id, lang_ids[0]);
+        else if (had < 0) log_line("face: the record of the language is there and cannot be read now: this face speaks %s", lang_ids[0]);
+        else log_line("face: no language was chosen: the program speaks %s", lang_ids[0]);
+    }
+    return home.lang;
+}
+
+/* The driver chose a language on the page ("lang" and its two letters). It holds from this moment, for the page and
+ * for the tile, and is written down for the starts to come. One that cannot be written holds for as long as this
+ * face lives, and the log says so. */
+static void home_language_chosen(const char *id)
+{
+    int place = language_place(id);
+    if (place < 0) {
+        log_line("face: the page names a language this program does not carry: nothing is changed");
+        return;
+    }
+    home_language();
+    if (place == home.lang) return;
+    home.lang = place;
+    log_line(language_write(lang_ids[place]) ? "face: the driver chose the language %s"
+                                               : "face: the driver chose the language %s, and it could not be written: it holds until this face ends",
+             lang_ids[place]);
+}
+
 /* A word of the page's own: a switch that the driver turned (fullon, fulloff, mapon, mapoff: small letters and nothing else, since
- * every word of the picture's is cut at the first sign that is none), or the button of a program that rests (again). */
+ * every word of the picture's is cut at the first sign that is none), the button of a program that rests (again), or a
+ * language that the driver chose (lang and its two letters). */
 static void home_word(const char *word)
 {
     int which = starts(word, "full") ? 0 : starts(word, "map") ? 1 : -1;
@@ -609,29 +661,33 @@ static void home_word(const char *word)
         }
     } else if (starts(word, "again") && told->home_start_again) {
         told->home_start_again();
+    } else if (starts(word, "lang")) {
+        home_language_chosen(word + 4);
     }
 }
 
-/* The tile's two lines at home: the page's own sentence, short. */
+/* The tile's two lines at home: the page's own title for where things stand, and under it a line written for the tile,
+ * both in the language that holds (texts.h, made by the build from app/lang). */
 static void home_lines_for_the_tile(char *main_line, i32 main_cap, char *sub, i32 sub_cap)
 {
-    static const char *const first[] = {
-        "Koble til telefonen", "Koble til telefonen", "Ta kabelen ut og inn", "Ridge er slått av", "Ridge er satt på pause",
-        "Ridge kjenner ikke bilen", "Tilkoblet", "Minnepinnen står i",
+    static const u8 first[] = {
+        TEXT_TITLE_CONNECT, TEXT_TITLE_CONNECT, TEXT_TITLE_CABLE, TEXT_TITLE_OFF, TEXT_TITLE_PAUSED,
+        TEXT_TITLE_UNKNOWN_CAR, TEXT_STATE_CONNECTED, TEXT_TITLE_STICK,
     };
-    const char *second = "";
+    const char *const *text = lang_texts[home_language()];
+    int second;
     switch (home.says) {
     case SAYS_CONNECT:
-    case SAYS_MAP_NEXT: second = home.set.full ? "CarPlay åpnes i full høyde" : "Kartet kommer bak rattet"; break;
-    case SAYS_CABLE: second = home.set.full ? "Telefonen kom før Ridge var klar" : "Så kommer kartet bak rattet"; break;
-    case SAYS_OFF: second = "Slå på i innstillingene"; break;
-    case SAYS_PAUSED: second = "Åpne Ridge for å starte igjen"; break;
-    case SAYS_UNKNOWN_CAR: second = home.down ? "Ridge gjør ikke mer på denne turen" : "Ingenting er endret"; break;
-    case SAYS_CONNECTED: second = home.set.full ? "Åpne Ridge for CarPlay i full høyde" : "Kartet står bak rattet"; break;
-    default: second = "Ta den ut for å bruke Ridge"; break;
+    case SAYS_MAP_NEXT: second = home.set.full ? TEXT_TILE_FULL : TEXT_TILE_MAP; break;
+    case SAYS_CABLE: second = home.set.full ? TEXT_TILE_CABLE_FULL : TEXT_TILE_CABLE_MAP; break;
+    case SAYS_OFF: second = TEXT_TILE_OFF; break;
+    case SAYS_PAUSED: second = TEXT_TILE_PAUSED; break;
+    case SAYS_UNKNOWN_CAR: second = home.down ? TEXT_TILE_NEXT_DRIVE : TEXT_TILE_UNKNOWN_CAR; break;
+    case SAYS_CONNECTED: second = home.set.full ? TEXT_TILE_READY : TEXT_TILE_MAP_ONLY_CONNECTED; break;
+    default: second = TEXT_TILE_STICK; break;
     }
-    fmt(main_line, main_cap, "%s", home.says == SAYS_UNKNOWN_CAR && home.down ? "Ridge venter til neste tur" : first[home.says]);
-    fmt(sub, sub_cap, "%s", second);
+    fmt(main_line, main_cap, "%s", text[home.says == SAYS_UNKNOWN_CAR && home.down ? TEXT_TITLE_NEXT_DRIVE : first[home.says]]);
+    fmt(sub, sub_cap, "%s", text[second]);
 }
 
 /* ---- telling the QML ---- */
@@ -681,15 +737,30 @@ static i32 line_for_the_picture(char *out, i32 cap, const Status *s, int have, u
 #endif
     /* From version 0.10: the page of a program without a stick, and what it says (home_looked_after). */
     if (told && told->home)
-        n += fmt(out + n, cap - n, ",\"home\":1,\"says\":%d,\"sdown\":%d,\"sfull\":%d,\"smap\":%d,\"sended\":%d,\"sturn\":%u,\"hwork\":%u",
-                 home.says, home.down, home.set.full ? 1 : 0, home.set.map ? 1 : 0, home.set.map_ended == 1 ? 1 : 0, home.turns, home.work);
+        n += fmt(out + n, cap - n, ",\"home\":1,\"says\":%d,\"sdown\":%d,\"sfull\":%d,\"smap\":%d,\"sended\":%d,\"sturn\":%u,\"hwork\":%u,"
+                 "\"slang\":\"%s\"",
+                 home.says, home.down, home.set.full ? 1 : 0, home.set.map ? 1 : 0, home.set.map_ended == 1 ? 1 : 0, home.turns, home.work,
+                 lang_ids[home_language()]);
     return n + fmt(out + n, cap - n, "}");
 }
+
+/* How deep the program stands in handing the picture a line: nought when it is handing none. Kept for the log alone (the
+ * line right below, and qt_said_where): in test T-0023 the car's Qt said once in six starts that the page's line was
+ * changed while it was being changed ("Binding loop detected for property d"), and nothing in any log said where this
+ * program stood at that moment. */
+static volatile i32 handing;
 
 static void hand_to_the_picture(const char *line)
 {
     QtBox name, text, value;
     if (!context) return;
+    if (handing) {
+        static int said;
+        if (!said++)
+            log_line("face: a line is handed to the picture while another is still being handed (inside a word of the car's: %d; at a tick: %d; "
+                     "an answer owed: %d)", in_a_car_word, at_a_tick, did_owed);
+    }
+    handing++;
     memset(&name, 0, sizeof name);
     memset(&text, 0, sizeof text);
     memset(&value, 0, sizeof value);
@@ -700,6 +771,7 @@ static void hand_to_the_picture(const char *line)
     ((Do0)found[F_VALUE_END])(&value);
     ((Do0)found[F_TEXT_END])(&text);
     ((Do0)found[F_TEXT_END])(&name);
+    handing--;
 }
 
 /* The two lines for the tile, in Norwegian: what the driver should know or do now. */
@@ -825,7 +897,18 @@ static void refresh(void)
     if (have) age = (i32)(now - s.ticks) < 0 ? 0 : (now - s.ticks) / 1000;
     if (told && told->home) home_looked_after(&s, have, age);
     line_for_the_picture(line, (i32)sizeof line, &s, have, age);
-    if (memcmp(line, pushed, (uptr)str_len(line) + 1) != 0) {
+    /* A look that comes from inside the handing of a line hands nothing, and notes nothing as handed: the next look, half a
+     * second on, finds the line other than the one that was handed, and hands it. In the car's Qt a Timer that is due runs
+     * its handler at the moment another Timer or a fade is started, so the page's tick can come from inside the page's own
+     * handler for a new line (the tile shown at a new place starts both). The line of that tick's look was then handed
+     * inside the first; Qt refused it ("Binding loop detected for property d": tests T-0020 and T-0023, once in six starts),
+     * this program took it for handed, and the page stood one line behind until the line next changed. (Found by the
+     * reader of the page on 2026-12-31, in Qt 5.1's own source. The Qt of the tests posts its tick and has never shown
+     * it; the made-up Qt can be told to do as the car's does: tests/standin.c, "car tick-inside".) */
+    if (handing) {
+        static int said;
+        if (!said++) log_line("face: a look came from inside the handing of a line: its line waits for the next look");
+    } else if (memcmp(line, pushed, (uptr)str_len(line) + 1) != 0) {
         memcpy(pushed, line, (uptr)str_len(line) + 1);
         hand_to_the_picture(line);
     }
@@ -1174,8 +1257,8 @@ static void word_from_the_picture(const char *word)
     }
     if (starts(word, "large")) large_view_asked(1);
     if (starts(word, "close")) large_view_asked(0);
-    if (told && told->home && (starts(word, "full") || starts(word, "map") || starts(word, "again"))) {
-        home_word(word); /* a switch of the page, or the button of a program that rests (from version 0.10) */
+    if (told && told->home && (starts(word, "full") || starts(word, "map") || starts(word, "again") || starts(word, "lang"))) {
+        home_word(word); /* a switch of the page, the button of a program that rests (from version 0.10), or a language (from 1.0) */
         refresh();
     }
 #if RIDGE_CE
@@ -1233,6 +1316,10 @@ void ridge_qt_message(i32 kind, const void *where, const void *text)
     } else if (messages < MESSAGES_KEPT || kind >= 3) {
         messages++;
         log_line("qt %d: %s", kind, line);
+        /* A warning or worse: where this program stood when Qt said it (from version 1.0; hand_to_the_picture says why). */
+        if (kind >= 1)
+            log_line("face: when Qt said that: handing the picture a line: %d; inside a word of the car's: %d; acting on a word of the page's: %d; "
+                     "at a tick: %d; an answer owed: %d; the tile in state %d", handing, in_a_car_word, acting, at_a_tick, did_owed, tile_now);
         if (messages == MESSAGES_KEPT) log_line("face: no more of Qt's messages are written down");
     }
     __sync_lock_release(&busy);

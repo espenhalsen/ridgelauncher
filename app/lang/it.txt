@@ -1,0 +1,81 @@
+# Ridge: the texts a driver sees, in Italian. Translated by machine from en.txt and not yet read by anyone who speaks the language:
+# a better word is one line here.
+# (Only a line that begins with this sign is a note. Everything behind " = " is the text, to the end of the line.)
+name = Italiano
+code = IT
+flag = it
+
+state.not_connected = Non connesso
+state.waiting = In attesa
+state.off = Spento
+state.stopped = Fermato
+state.connected = Connesso
+
+title.connect = Collega il telefono
+title.cable = Scollega e ricollega il cavo
+title.off = Ridge è spento
+title.paused = Ridge è in pausa
+title.next_drive = Ridge attende il prossimo viaggio
+title.unknown_car = Ridge non conosce questa auto
+title.ready = CarPlay è pronto
+title.phone_connected = Il telefono è connesso
+title.stick = La chiavetta USB è inserita
+
+text.cable_full = Il telefono si è connesso prima che Ridge fosse pronto. Ricollegalo, e CarPlay si apre a tutta altezza.
+text.cable_map = Ricollega il telefono, e la mappa appare dietro il volante.
+text.off = Attiva lo schermo intero o la mappa dietro il volante nelle impostazioni.
+text.paused = Qualcosa è andato storto due volte di seguito. Ridge non cambia nulla finché non lo riavvii.
+text.next_drive = Qualcosa nell'auto non era come Ridge lo conosce. Ridge non fa altro in questo viaggio.
+text.unknown_car = Il software di questa auto non è quello per cui Ridge è fatto. Nulla è stato modificato.
+text.ready = Tocca per aprire CarPlay a tutta altezza.
+text.map_only_connected = La mappa è dietro il volante. Schermo intero disattivato.
+text.stick = Ridge riparte quando la chiavetta viene rimossa.
+text.connect_both_first = CarPlay si apre a tutta altezza. La mappa dietro il volante arriva a partire dalla seconda connessione.
+text.connect_both = CarPlay si apre a tutta altezza, e la mappa appare dietro il volante.
+text.connect_full = CarPlay si apre a tutta altezza. Mappa dietro il volante disattivata.
+text.connect_map_first = La mappa dietro il volante arriva a partire dalla seconda connessione. Schermo intero disattivato.
+text.connect_map = La mappa appare dietro il volante. Schermo intero disattivato.
+
+button.settings = Impostazioni
+button.start_again = Riavvia
+button.open_carplay = Apri CarPlay
+button.about = Info su Ridge
+button.done = Fine
+button.back = Indietro
+button.close = Chiudi
+
+wait.title.no_picture = Immagine del telefono non disponibile
+wait.title.borrowed = L'auto sta usando lo schermo
+wait.title.picture = In attesa dell'immagine dal telefono
+wait.title.connecting = Connessione al telefono
+wait.text.no_picture = Qualcosa nell'auto ha bloccato l'immagine l'ultima volta. Chiudi e usa CarPlay nella finestra dell'auto.
+wait.text.borrowed = CarPlay torna quando l'auto ha finito.
+wait.text.connecting = CarPlay si apre qui tra un momento.
+wait.text.connect = CarPlay si apre qui quando il telefono è connesso.
+
+settings.full.name = Schermo intero
+settings.full.about = CarPlay a tutta altezza.
+settings.map.name = Mappa al volante
+settings.map.about = La mappa del tuo telefono nel display del conducente.
+settings.off = No
+settings.on = Sì
+settings.applies = Vale dalla prossima connessione del telefono.
+settings.ended_by_ridge = Disattivata da Ridge. Attivala per riprovare.
+
+about.name = Nome
+about.developer = Sviluppatore
+about.version = Versione
+about.licence = Licenza
+about.disclaimer = Ridge non è realizzato dal costruttore dell'auto né dal produttore del telefono, e non è affiliato a loro.
+
+tile.full = CarPlay si apre a tutta altezza
+tile.map = La mappa appare dietro il volante
+tile.cable_full = Il telefono è arrivato prima di Ridge
+tile.cable_map = Poi la mappa appare dietro il volante
+tile.off = Attivalo nelle impostazioni
+tile.paused = Apri Ridge per riavviare
+tile.next_drive = Ridge non fa altro in questo viaggio
+tile.unknown_car = Nulla è stato modificato
+tile.ready = Apri Ridge per CarPlay a tutta altezza
+tile.map_only_connected = La mappa è dietro il volante
+tile.stick = Rimuovila per usare Ridge

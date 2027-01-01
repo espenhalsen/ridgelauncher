@@ -171,7 +171,7 @@ class BuildTests(unittest.TestCase):
         spec = sample()
         raw = build(spec)
         _, descriptor = desc.parse_block0(parse_container(raw).data(0))
-        self.assertEqual(descriptor.summary_value("M"), "%02d" % len(spec.files))
+        self.assertEqual(descriptor.summary_value("M"), "%02X" % len(spec.files))
         self.assertEqual(int(descriptor.summary_value("Z"), 16), sum(len(d) for _, d in spec.files))
         self.assertEqual(descriptor.summary_value("W"), "001")
         for module, (name, data) in zip(descriptor.modules, spec.files):
@@ -238,10 +238,44 @@ class BuildTests(unittest.TestCase):
                 build(spec)
 
     def test_module_count_limit(self):
-        files = [("f%03d.bin" % i, b"x") for i in range(100)]
+        files = [("f%03d.bin" % i, b"x") for i in range(256)]
         with self.assertRaises(VbfError):
             build(sample(files=files))
-        self.assertFalse(inspect(build(sample(files=files[:99]))).errors)
+        self.assertFalse(inspect(build(sample(files=files[:255]))).errors)
+
+    def test_the_count_of_modules_is_written_in_hexadecimal_as_the_unit_reads_it(self):
+        """Test T-0024, 2027-01-01: the first package with ten files said "M=10", the unit read sixteen, looked for
+        sixteen module records and could not read the file. Up to nine files the decimal and the hexadecimal text are
+        the same, which is why no package before it showed it."""
+        for count, text in ((1, "01"), (9, "09"), (10, "0A"), (11, "0B"), (15, "0F"), (16, "10"), (26, "1A"), (255, "FF")):
+            with self.subTest(count=count):
+                files = [("f%03d.bin" % i, b"x%d" % i) for i in range(count)]
+                raw = build(sample(files=files))
+                _, descriptor = desc.parse_block0(parse_container(raw).data(0))
+                self.assertEqual(descriptor.summary_value("M"), text)
+                self.assertEqual(int(descriptor.summary_value("M"), 16), len(descriptor.modules))
+                self.assertEqual(len(descriptor.modules), count)
+                self.assertFalse(inspect(raw).errors)
+
+    def test_a_count_written_in_decimal_is_found_to_be_wrong(self):
+        """The package of version 1.0.0 as it was made on 2026-12-31: ten modules under "M=10". The inspector read the
+        count in decimal then and found no problem; it reads it as the unit does now."""
+        from unittest import mock
+        real = desc.descriptor_text
+
+        def as_it_was(entries, destination, **more):
+            text = real(entries, destination, **more)
+            self.assertTrue(text.startswith("M=0A,"))
+            return "M=10," + text[5:]
+
+        files = [("f%03d.bin" % i, b"x%d" % i) for i in range(10)]
+        with mock.patch.object(desc, "descriptor_text", as_it_was):
+            with self.assertRaises(PackageError) as refused:        # the builder holds what it built against the inspector
+                build(sample(files=files))
+        self.assertIn("summary says 16 modules (M=10, read in hexadecimal as the unit reads it), descriptor lists 10",
+                      str(refused.exception))
+        # Nine files are the same text either way, and were never wrong.
+        self.assertFalse(inspect(build(sample(files=files[:9]))).errors)
 
     def test_empty_file_is_carried(self):
         report = inspect(build(sample(files=[("empty.txt", b"")])))

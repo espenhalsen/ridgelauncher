@@ -35,8 +35,10 @@ REPO = APP.parent
 OUT = REPO / "build" / "app"
 TOKENS = REPO / "design" / "ridge-ds" / "project" / "tokens.json"
 
+sys.path.insert(0, str(APP))
 sys.path.insert(0, str(APP / "toolchain"))
 import pe  # noqa: E402
+import texts  # noqa: E402
 
 #: The order is the order in the finished program. On the unit the entry stubs and the start-up
 #: code must come first: everything that runs before the code has been read into memory has to
@@ -209,9 +211,14 @@ def tokens_js() -> str:
     return "\n".join(lines)
 
 
-#: The files of the program's picture: what the car's Qt is handed. They lie beside the program.
+#: The files of the program's picture: what the car's Qt is handed. They lie beside the program. The first two are
+#: written by hand (app/qml); the others are made here: the design system's tokens, and from version 1.0 the texts of
+#: every language the program carries and the flags beside them (app/texts.py, app/flags.py).
 QML = APP / "qml"
-QML_FILES = ["main.qml", "Home.qml", "Tokens.js"]
+TEXTS_FILE = "Texts.js"
+FLAGS_PICTURE = "flags.png"
+QML_FILES = ["main.qml", "Home.qml", "Tokens.js", TEXTS_FILE, FLAGS_PICTURE]
+QML_WRITTEN = ("main.qml", "Home.qml")
 
 
 #: The mark as a picture: the file a manifest with the large tile names, and the one the program's
@@ -229,14 +236,23 @@ def mark_picture(side: int = MARK_PICTURE_SIDE) -> bytes:
 
 
 def write_qml(folder: Path) -> None:
-    """The program's QML beside the program: main.qml as it is written, Tokens.js made from the design
-    system, and the picture of the mark that main.qml names (in the package it is one of the icons)."""
+    """The program's QML beside the program: the two files as they are written, Tokens.js made from the design
+    system, the texts and the flags made from the language files, and the picture of the mark that the QML
+    names (in the package it is one of the icons)."""
     folder.mkdir(parents=True, exist_ok=True)
-    for name in QML_FILES:
-        if name != "Tokens.js":
-            (folder / name).write_bytes((QML / name).read_bytes())
+    languages = texts.languages()      # stops here, with every reason, when the language files do not hold together
+    for name in QML_WRITTEN:
+        (folder / name).write_bytes((QML / name).read_bytes())
     (folder / "Tokens.js").write_text(tokens_js(), encoding="utf-8", newline="\n")
+    (folder / TEXTS_FILE).write_text(texts.texts_js(languages), encoding="ascii", newline="\n")
+    (folder / FLAGS_PICTURE).write_bytes(texts.flags_png(languages))
     (folder / MARK_PICTURE).write_bytes(mark_picture())
+
+
+def write_texts(folder: Path) -> None:
+    """The texts the program itself gives the car (the tile's two lines), in every language, as C."""
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "texts.h").write_text(texts.texts_h(), encoding="utf-8", newline="\n")
 
 
 def write_mark(folder: Path) -> None:
@@ -438,6 +454,7 @@ def build_unit(tools: Path) -> Path:
     folder.mkdir(parents=True, exist_ok=True)
     write_tokens(folder)
     write_mark(folder)
+    write_texts(folder)
     write_qml(folder)
     objects = compile_all(tools, folder, UNIT_SOURCES, UNIT_FLAGS)
     libraries = import_library(tools, folder, UNIT_IMPORTS, "arm")
@@ -481,6 +498,7 @@ def build_pc(tools: Path) -> Path:
     folder.mkdir(parents=True, exist_ok=True)
     write_tokens(folder)
     write_mark(folder)
+    write_texts(folder)
     objects = compile_all(tools, folder, COMMON + PC_ONLY, PC_FLAGS)
     libraries = import_library(tools, folder, PC_IMPORTS, "x64")
     final = folder / "ridge-pc.exe"
@@ -495,6 +513,7 @@ def build_pcgl(tools: Path) -> Path:
     folder.mkdir(parents=True, exist_ok=True)
     write_tokens(folder)
     write_mark(folder)
+    write_texts(folder)
     objects = compile_all(tools, folder, COMMON + PCGL_ONLY, PC_FLAGS + ["-DRIDGE_GL_EMULATION=1"])
     libraries = import_library(tools, folder, PC_IMPORTS, "x64")
     final = folder / "ridge-pcgl.exe"
@@ -671,6 +690,7 @@ def build_standin(tools: Path) -> Path:
     folder.mkdir(parents=True, exist_ok=True)
     write_tokens(folder)
     write_mark(folder)
+    write_texts(folder)
     write_qml(folder)
     objects = compile_all(tools, folder, CORE + STANDIN_ONLY, STANDIN_FLAGS)
     libraries = import_library(tools, folder, PC_IMPORTS, "x64")

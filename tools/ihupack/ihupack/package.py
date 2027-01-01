@@ -324,11 +324,22 @@ def _compare_headers(outer, inner, report):
 
 
 def _check_summary(descriptor, report):
+    # The count is read as the unit reads it, in hexadecimal (descriptor.py says how that is known). Read in decimal,
+    # as this check did until 2027-01-01, a count of ten written as "10" agreed with ten modules, and the package of
+    # version 1.0.0 was found to have no problems; the unit took it for sixteen.
     count = descriptor.summary_value("M")
-    if count is not None and count.isdigit() and int(count) != len(descriptor.modules):
-        report.findings.append(
-            Finding("error", "summary says %s modules, descriptor lists %d" % (count, len(descriptor.modules)))
-        )
+    if count is not None:
+        try:
+            declared = int(count, 16)
+        except ValueError:
+            declared = None
+        if declared is None:
+            report.findings.append(Finding("error", "the module count M=%s is no hexadecimal number" % count))
+        elif declared != len(descriptor.modules):
+            report.findings.append(
+                Finding("error", "summary says %d modules (M=%s, read in hexadecimal as the unit reads it), descriptor lists %d"
+                        % (declared, count, len(descriptor.modules)))
+            )
     total = descriptor.summary_value("Z")
     if total is not None:
         try:

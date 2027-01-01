@@ -8,7 +8,7 @@
                                      the same, labelled with another part number and a chosen version
     python app/package.py --write --version XX
                                      the same, with two letters of one's own: the way for a PC on which the check
-                                     left a test out for want of the car's own files (a bare --write is refused there)
+                                     left tests out for want of the car's own files (a bare --write is refused there)
 
 A package is written only for a program that has passed the whole test suite:
 run python app/check.py first. It notes which program passed, and this script
@@ -56,7 +56,7 @@ import pe  # noqa: E402
 import render_mark  # noqa: E402
 from ihupack.manifest import AppManifest  # noqa: E402
 
-VERSION = "0.10.0"
+VERSION = "1.0.0"
 #: The folder the package installs into. A new one for the second package: everything in it is
 #: then a new file, and nothing rests on whether the USB route replaces a file that is already
 #: there, which is not known. Used so far: 0x48410001, a probe that was never installed;
@@ -83,13 +83,16 @@ VERSION = "0.10.0"
 #: "Ridge 15", T-0021). The sixteenth, with program 0.9.0, which places a piece of its own in the car's phone program so
 #: that the phone is told of a second screen, and shows that screen's picture in the driver display, got 0x48410011 (tile
 #: "Ridge 16", T-0022). The seventeenth, with program 0.10.0, the first that works with no stick in the car and the first
-#: whose tile has the product's name and no number (decisions D-114 and D-120), gets 0x48410012.
-PACKAGE_ID = "0x48410012"
-APP_PART_NUMBER = "48410012AA"  # the app's own number in its manifest, not the container's
+#: whose tile has the product's name and no number (decisions D-114 and D-120), got 0x48410012 (tile "Ridge", T-0023; the
+#: first version given out). The eighteenth, with program 1.0.0, whose page speaks ten languages and lets the driver
+#: choose (decisions D-125, D-130 and D-131), gets 0x48410013: a folder of its own once more, so its settings and its
+#: record of starts begin anew, and version 0.10.0 is taken out of the car before it goes in.
+PACKAGE_ID = "0x48410013"
+APP_PART_NUMBER = "48410013AA"  # the app's own number in its manifest, not the container's
 #: Every version brings its program under a file name that has never been on a unit, and the
 #: manifest is what switches to it. Whether the USB route replaces a file that is already there
 #: is not known, and a file that is in use cannot be replaced; a new name needs neither.
-PROGRAM = "Ridge17.exe"
+PROGRAM = "Ridge18.exe"
 #: Names of earlier programs to carry the same program under as well, in the same folder, so that an
 #: old name becomes harmless where replacing works. Empty since the package has a folder of its
 #: own: there is nothing in it to replace, and the package has the four files of the one the car
@@ -124,7 +127,7 @@ DEFAULT_PART = "31667039"       # the part the car has accepted a package of our
 #: version 0.10 it is the product's name and nothing else (decisions D-114 and D-120); which version
 #: a tile belongs to is said by the program's own page, under "Om Ridge", and by its folder.
 TILE_NAME = "Ridge"
-APP_VERSION = 100017           # ApplicationVersion in the manifest; the first package had 100000
+APP_VERSION = 100018           # ApplicationVersion in the manifest; the first package had 100000
 #: file name, side in pixels. White on a clear background, with the clear space the mark needs.
 #: The unit's own apps point both of their first two icon entries at one 84-pixel file; so do we.
 #: The third is the picture a manifest with the large tile names under AppIcon. Each of the car's
@@ -166,14 +169,22 @@ def refusal(image: bytes) -> str | None:
     return None
 
 
-def next_version(part_number: str) -> str:
-    """The next version of our own series, RA to RZ, that the ledger does not hold for this part."""
-    ledger = json.loads(LEDGER.read_text(encoding="utf-8")) if LEDGER.exists() else {}
+#: Our own series of the two letters a package is labelled with: RA to RZ, then SA to SZ, and so on to ZZ. (Until
+#: version 1.0 it ended at RZ, and RY was the last but one.)
+SERIES = [first + second for first in "RSTUVWXYZ" for second in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"]
+
+
+def next_version(part_number: str, ledger_file: Path | None = None) -> str:
+    """The next version of our own series that the ledger does not hold for this part: the one after the latest of the
+    series that it holds. The head unit skips a package whose letters are the ones it has recorded; whether it also
+    wants later ones is not known, so the series only ever goes on, and never back to letters that were passed over."""
+    ledger_file = LEDGER if ledger_file is None else ledger_file
+    ledger = json.loads(ledger_file.read_text(encoding="utf-8")) if ledger_file.exists() else {}
     used = {entry["version"] for entry in ledger.get("parts", {}).get(part_number, [])}
-    for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
-        if "R" + letter not in used:
-            return "R" + letter
-    sys.exit(f"all versions RA to RZ are used for part {part_number}")
+    latest = max((SERIES.index(version) for version in used if version in SERIES), default=-1)
+    if latest + 1 < len(SERIES):
+        return SERIES[latest + 1]
+    sys.exit(f"all versions {SERIES[0]} to {SERIES[-1]} are used for part {part_number}")
 
 
 def packer(*args: str) -> str:
@@ -206,7 +217,7 @@ def main(argv: list[str]) -> int:
     if write and tested != "tested":
         sys.exit("No package was written: what goes on a stick for the car must be a program that has passed the tests.")
     # The next letters of the ledger are our own series: a package that takes them is made only where every test ran.
-    # On a PC without copies of the car's own libraries the check passes with one test left out (check.py says which),
+    # On a PC without copies of the car's own files the check passes with a few tests left out (check.py says which),
     # and a package made there carries letters of its maker's own choosing. So a bare --write is refused there: here,
     # too, should the copies ever be missing, which would otherwise go unseen.
     try:
@@ -214,7 +225,7 @@ def main(argv: list[str]) -> int:
     except (OSError, ValueError):
         left_out = []
     if write and left_out and "--version" not in argv:
-        sys.exit(f"No package was written: {len(left_out)} test was left out of the check on this PC, for want of the car's own files, "
+        sys.exit(f"No package was written: {len(left_out)} of the tests were left out of the check on this PC, for want of the car's own files, "
                  "and the next letters of the ledger are for packages made where every test ran. Choose two letters of your own: "
                  "python app/package.py --write --version XX")
 

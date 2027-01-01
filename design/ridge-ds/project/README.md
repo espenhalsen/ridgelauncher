@@ -6,9 +6,9 @@ The system is built on the principles of an editorial system the same developer 
 
 **Names, used exactly.** *Ridgelauncher* is the product; write it in full the first time on a screen or page. *Ridge* is its short form, used on the tile and in the status line. Do not coin others. The developer is *Halsen Utvikling*.
 
-**Language.** Norwegian (Bokmål) first, then English. Every string exists in Norwegian before it exists anywhere else.
+**Language.** English first, then the language the driver chooses (from version 1.0; until then Norwegian first, and Norwegian alone on the car's screen). Every string exists in English before it exists anywhere else, by a key of its own; each other language is a file with the same keys, and no string is written into a screen. The car does not say which language its own screens speak, so the launcher starts in English and remembers what the driver chose. A language is added only when every one of its strings has room where it stands: a string that is cut, or that fills its room to the edge, is written shorter, in that language.
 
-**Say what is true now.** A state word changes when the thing it describes has been observed, not before. The state words are `TILKOBLET`, `IKKE TILKOBLET`, `VENTER`, `PÅ`, `AV` and `FEIL`, and for work the launcher does itself `KJØRER`, `FERDIG` and `STOPPET`. Nothing is described as working until it has worked on a car.
+**Say what is true now.** A state word changes when the thing it describes has been observed, not before. The state words are `CONNECTED`, `NOT CONNECTED`, `WAITING`, `ON`, `OFF` and `STOPPED` (in Norwegian `TILKOBLET`, `IKKE TILKOBLET`, `VENTER`, `PÅ`, `AV` and `STOPPET`; `FEIL` where something failed), and for work the launcher does itself, on the screen for that work, `KJØRER`, `FERDIG` and `STOPPET`. Nothing is described as working until it has worked on a car.
 
 **Voice.** Plain and short. Second person, informal: "Koble telefonen til den nederste USB-porten." A fact first, then what to do. No hype words, no exclamation marks, no emoji, no apology.
 
@@ -25,6 +25,8 @@ The system is built on the principles of an editorial system the same developer 
 **The idea.** A quiet instrument. Slate on slate, hard edges, large type, one hue. The screen should take as little attention as a well-labelled switch panel.
 
 **Colour.** Build almost everything from `ground`, `surface`, `line`, `line-strong`, `ink`, `ink-soft` and `ink-muted`. Selection is a full inversion to `inverse` with `on-inverse` text; it is never a tick, a glow or a colour. `signal` is the one hue and is spent once per screen, on the thing that is live right now. `ok`, `warn` and `alert` mean a state and nothing else, and always stand beside the word for that state, so that colour is never the only carrier. Text on a fill uses that fill's `on-` token.
+
+**Flags.** A flag stands beside a language in the chooser of language, and nowhere else. It is a picture of a thing in the world, as the phone's picture is, and so has its own colours: it is the one thing on a screen of the launcher's that is neither slate nor `signal` nor a state colour, and it means a language and nothing else. It is drawn flat, with square corners, three to two whatever the country's own measures are, `flag-w` by `flag-h` and never larger, inside a frame one `border-width` wide in `line-strong`, so that a flag with a dark or a white edge still has one. A flag is a country and not a language: it never stands without the language's own name, or its two-letter code, beside it. The flags are drawn from their own measures (`app/flags.py`); no picture is fetched from anywhere.
 
 **Themes.** `night` is the primary theme and the one the launcher starts in: the darkest slate as ground, so the display does not light the cabin. `day` exists for the car's bright display mode. Both are the same layout with different values.
 
@@ -64,7 +66,8 @@ There is no icon set. Use words. Where a mark is needed, use the small square st
 ## Never
 
 - A rounded corner, a shadow, a gradient or a blur.
-- A second hue, or `signal` twice on one screen.
+- A second hue, or `signal` twice on one screen. (A flag beside a language is a picture, not a hue of the interface: see Flags.)
+- A flag without the language's name or code beside it, a flag larger than `flag-w` by `flag-h`, or a flag used for anything but a language.
 - Colour as the only sign of a state.
 - A mark, lettering or screen layout that could be taken for the car maker's or the phone maker's own.
 - The mark in `signal` or a state colour, or mirrored, rotated, outlined, stretched or with rounded corners.

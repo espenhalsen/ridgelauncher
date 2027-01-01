@@ -1,0 +1,81 @@
+# Ridge: the texts a driver sees, in Danish. Translated by machine from en.txt and not yet read by anyone who speaks the language:
+# a better word is one line here.
+# (Only a line that begins with this sign is a note. Everything behind " = " is the text, to the end of the line.)
+name = Dansk
+code = DA
+flag = dk
+
+state.not_connected = Ikke tilsluttet
+state.waiting = Venter
+state.off = Fra
+state.stopped = Stoppet
+state.connected = Tilsluttet
+
+title.connect = Tilslut telefonen
+title.cable = Tag kablet ud og sæt det i igen
+title.off = Ridge er slået fra
+title.paused = Ridge er sat på pause
+title.next_drive = Ridge venter til næste tur
+title.unknown_car = Ridge kender ikke bilen
+title.ready = CarPlay er klar
+title.phone_connected = Telefonen er tilsluttet
+title.stick = USB-nøglen sidder i
+
+text.cable_full = Telefonen blev tilsluttet, før Ridge var klar. Sæt den i igen, så åbner CarPlay i fuld højde.
+text.cable_map = Sæt telefonen i igen, så vises kortet bag rattet.
+text.off = Slå fuld skærm eller kort bag rattet til i indstillingerne.
+text.paused = Noget gik galt to gange i træk. Ridge ændrer ingenting, før du starter den igen.
+text.next_drive = Noget i bilen var ikke, som Ridge kender det. Ridge gør ikke mere på denne tur.
+text.unknown_car = Softwaren i bilen er en anden end den, Ridge er lavet til. Intet er ændret.
+text.ready = Tryk for at åbne CarPlay i fuld højde.
+text.map_only_connected = Kortet vises bag rattet. Fuld skærm er slået fra.
+text.stick = Ridge starter igen, når USB-nøglen er taget ud.
+text.connect_both_first = CarPlay åbner i fuld højde. Kortet bag rattet kommer fra anden gang, du tilslutter.
+text.connect_both = CarPlay åbner i fuld højde, og kortet vises bag rattet.
+text.connect_full = CarPlay åbner i fuld højde. Kort bag rattet er slået fra.
+text.connect_map_first = Kortet bag rattet kommer fra anden gang, du tilslutter. Fuld skærm er slået fra.
+text.connect_map = Kortet vises bag rattet. Fuld skærm er slået fra.
+
+button.settings = Indstillinger
+button.start_again = Start igen
+button.open_carplay = Åbn CarPlay
+button.about = Om Ridge
+button.done = Færdig
+button.back = Tilbage
+button.close = Luk
+
+wait.title.no_picture = Telefonens billede kan ikke vises
+wait.title.borrowed = Bilen har lånt skærmen
+wait.title.picture = Venter på billedet fra telefonen
+wait.title.connecting = Opretter forbindelse til telefonen
+wait.text.no_picture = Noget i bilen stoppede visningen sidst. Luk, og brug CarPlay i bilens eget vindue.
+wait.text.borrowed = CarPlay kommer tilbage, når bilen er færdig.
+wait.text.connecting = CarPlay åbner her om et øjeblik.
+wait.text.connect = CarPlay åbner her, når telefonen er tilsluttet.
+
+settings.full.name = Fuld skærm
+settings.full.about = CarPlay i fuld højde.
+settings.map.name = Kort bag rattet
+settings.map.about = Telefonens kort i førerdisplayet.
+settings.off = Fra
+settings.on = Til
+settings.applies = Gælder fra næste gang, telefonen tilsluttes.
+settings.ended_by_ridge = Slået fra af Ridge. Slå til for at prøve igen.
+
+about.name = Navn
+about.developer = Udvikler
+about.version = Version
+about.licence = Licens
+about.disclaimer = Ridge er ikke lavet af bilproducenten eller telefonproducenten og er ikke tilknyttet dem.
+
+tile.full = CarPlay åbner i fuld højde
+tile.map = Kortet vises bag rattet
+tile.cable_full = Telefonen kom, før Ridge var klar
+tile.cable_map = Så vises kortet bag rattet
+tile.off = Slå til i indstillingerne
+tile.paused = Åbn Ridge for at starte igen
+tile.next_drive = Ridge gør ikke mere på denne tur
+tile.unknown_car = Intet er ændret
+tile.ready = Åbn Ridge for CarPlay i fuld højde
+tile.map_only_connected = Kortet vises bag rattet
+tile.stick = Tag den ud for at bruge Ridge

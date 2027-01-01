@@ -480,6 +480,70 @@ class TheSteps(Second):
                 self.assertTrue(run.logged("the second screen is declared no more"))
                 self.assertEqual((run.record()["fails"], run.record()["telling"]), (2, 0))
 
+    def test_a_phone_that_the_driver_was_asked_to_take_out_does_not_count(self):
+        """From version 1.0 (test T-0023, 13:37:55). A phone in the cable when the car starts can be told the car's own size
+        before the keeper of the full height is ready, and of the second screen all the same; the page asks the driver to
+        take it out and put it in again, and its link ends within seconds of the telling. Two drives in a row that begin
+        so would have ended the second screen. The line that leads the keepers says at every look that the driver is being
+        asked; a phone that goes within a while of that is not counted, and the next one is told again."""
+        asked = ("phone", "wait=100", "askedout", "unplug", "wait=80")
+        # (The fourth stays well past the time a phone has to stay, 400 ms here, and past the 300 ms an asking lasts.)
+        run = self.run_second(record(reached=1), "start=3", "ready", *asked, *asked, *asked, "phone", "pictures=12", "wait=550", "unplug", "end")
+        self.assertEqual([len(answer["displays"]) for answer in run.answers], [2, 2, 2, 2])       # every one was told of the second screen
+        self.assertEqual(len(run.logged("did not stay: its phone link ended")), 3)
+        self.assertEqual(len(run.logged("NOT counted against the step: the driver was asked to take this phone out")), 3)
+        self.assertFalse(run.logged("the second screen is declared no more"))
+        self.assertFalse(run.logged("Counted against the step"))
+        self.assertEqual((run.record()["fails"], run.record()["telling"]), (0, 0))
+
+    def test_what_the_record_held_before_stands_and_an_asking_that_is_old_excuses_nothing(self):
+        # One that did not stay is on record already: a phone taken out as asked neither adds to it nor takes it away.
+        run = self.run_second(record(reached=1, fails=1), "start=3", "ready", "phone", "wait=100", "askedout", "unplug", "wait=80", "show", "end")
+        self.assertTrue(run.logged("NOT counted against the step"))
+        self.assertTrue(run.logged("1 in a row stand as they were"))
+        self.assertEqual((run.record()["fails"], run.record()["telling"]), (1, 0))
+        # An asking from longer ago than the time for it (here 50 ms) says nothing about a phone that goes now.
+        run = self.run_second(record(reached=1), "askedfor=50", "start=3", "ready", "phone", "askedout", "wait=200", "unplug", "wait=80", "show", "end")
+        self.assertFalse(run.logged("NOT counted against the step"))
+        self.assertEqual(len(run.logged("did not stay: its phone link ended")), 1)
+        self.assertEqual(run.record()["fails"], 1)
+        # And with nobody asking, everything is as it was: the test above this one.
+
+    def test_only_a_phone_that_was_taken_out_is_excused_and_only_by_an_asking_said_during_its_own_link(self):
+        """The eighth reader of 2026-12-31, defect 1.1 and doubt 2.1. The first form of the excuse was asked for every way a
+        telling can fail, and held for fifteen seconds whatever happened in them."""
+        # The car's phone program ends while the driver is being asked: that is no phone taken out, and it counts.
+        run = self.run_second(record(reached=1), "askedfor=5000", "start=3", "ready", "phone", "wait=100", "askedout", "programgone", "wait=2600", "end")
+        self.assertEqual(len(run.logged("did not stay: the phone program ended")), 1)
+        self.assertFalse(run.logged("NOT counted against the step"))
+        self.assertEqual(run.record()["fails"], 1)
+        # The cable stays in and the phone's picture is not up when it should have stayed: counted, whoever was asked what.
+        run = self.run_second(record(reached=1), "askedfor=5000", "start=3", "ready", "link", "session", "info", "askedout", "wait=600", "show", "end")
+        self.assertEqual(len(run.logged("did not stay: its picture is not up when it should have stayed")), 1)
+        self.assertFalse(run.logged("NOT counted against the step"))
+        self.assertEqual(run.record()["fails"], 1)
+        # The driver was asked during the first phone's link, and takes it out: not counted. The phone comes back and goes
+        # again while that asking is still young, with nobody asking anew: the second is counted.
+        run = self.run_second(record(reached=1), "askedfor=5000", "start=3", "ready", "phone", "wait=100", "askedout", "unplug", "wait=80",
+                              "phone", "wait=100", "unplug", "wait=80", "show", "end")
+        self.assertEqual(len(run.logged("NOT counted against the step")), 1)
+        self.assertEqual(len(run.logged("Counted against the step: 1 in a row")), 1)
+        self.assertEqual(run.record()["fails"], 1)
+
+    def test_the_line_that_leads_the_keepers_says_so_when_the_page_does(self):
+        """Kept by reading: the page asks for the cable when the keeper of the full height says that the phone at hand was
+        told the car's own size (src/face.c), and the line that leads both keepers tells the second keeper at the same four
+        things (src/copy.c), and at one more: that keeper has not stood down. (One that has tells every phone the car's own
+        size to the end of the work; the excuse would then hold for every phone: the eighth reader of 2026-12-31, defect
+        1.2.) No test runs the line with such a phone: the made-up unit's phone program is not one the second keeper tells
+        anything."""
+        face = (HERE.parent / "src" / "face.c").read_text(encoding="utf-8")
+        copy = (HERE.parent / "src" / "copy.c").read_text(encoding="utf-8")
+        self.assertIn("else if (have_keeper && home.set.full && session >= 2 && told_height > 0 && told_height <= 480) home.says = SAYS_CABLE;", face)
+        self.assertIn("if (set.full && fresh && session_heard >= 2 && phone.told_height > 0 && phone.told_height <= 480 && !phone.stood_down && "
+                      "second_running())\n                second_asked_out();", copy)
+        self.assertEqual(copy.count("second_asked_out()"), 1)
+
     def test_a_phone_whose_picture_comes_up_and_goes_again_counts(self):
         run = self.run_second(record(reached=1), "start=3", "ready", "phone", "wait=100", "down", "wait=150", "show", "end")
         self.assertEqual(len(run.logged("did not stay: its picture came up and went again")), 1)
@@ -502,7 +566,7 @@ class TheSteps(Second):
         self.assertEqual((run.record()["fails"], run.record()["telling"]), (0, 0))
 
     def test_a_phone_program_that_ends_while_a_phone_was_told_counts(self):
-        run = self.run_second(record(reached=1), "start=3", "ready", "phone", "wait=100", "programgone", "wait=2300", "end")
+        run = self.run_second(record(reached=1), "start=3", "ready", "phone", "wait=100", "programgone", "wait=2600", "end")
         self.assertEqual(len(run.logged("did not stay: the phone program ended")), 1)
         self.assertEqual(run.record()["fails"], 1)
 

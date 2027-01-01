@@ -1,0 +1,81 @@
+# Ridge: the texts a driver sees, in French. Translated by machine from en.txt and not yet read by anyone who speaks the language:
+# a better word is one line here.
+# (Only a line that begins with this sign is a note. Everything behind " = " is the text, to the end of the line.)
+name = Français
+code = FR
+flag = fr
+
+state.not_connected = Non connecté
+state.waiting = En attente
+state.off = Désactivé
+state.stopped = Arrêté
+state.connected = Connecté
+
+title.connect = Connectez votre téléphone
+title.cable = Débranchez puis rebranchez le câble
+title.off = Ridge est désactivé
+title.paused = Ridge est en pause
+title.next_drive = Ridge attend le prochain trajet
+title.unknown_car = Ridge ne connaît pas cette voiture
+title.ready = CarPlay est prêt
+title.phone_connected = Le téléphone est connecté
+title.stick = La clé USB est branchée
+
+text.cable_full = Le téléphone s'est connecté avant que Ridge soit prêt. Rebranchez-le, et CarPlay s'ouvre en pleine hauteur.
+text.cable_map = Rebranchez le téléphone, et la carte s'affiche derrière le volant.
+text.off = Activez le plein écran ou la carte derrière le volant dans les réglages.
+text.paused = Un problème est survenu deux fois de suite. Ridge ne change rien tant que vous ne le relancez pas.
+text.next_drive = Quelque chose dans la voiture n'était pas tel que Ridge le connaît. Ridge ne fait plus rien pendant ce trajet.
+text.unknown_car = Le logiciel de cette voiture n'est pas celui pour lequel Ridge est conçu. Rien n'a été modifié.
+text.ready = Touchez pour ouvrir CarPlay en pleine hauteur.
+text.map_only_connected = La carte est derrière le volant. Le plein écran est désactivé.
+text.stick = Ridge redémarre quand la clé USB est retirée.
+text.connect_both_first = CarPlay s'ouvre en pleine hauteur. La carte derrière le volant arrive à partir de la deuxième connexion.
+text.connect_both = CarPlay s'ouvre en pleine hauteur, et la carte s'affiche derrière le volant.
+text.connect_full = CarPlay s'ouvre en pleine hauteur. La carte derrière le volant est désactivée.
+text.connect_map_first = La carte derrière le volant arrive à partir de la deuxième connexion. Le plein écran est désactivé.
+text.connect_map = La carte s'affiche derrière le volant. Le plein écran est désactivé.
+
+button.settings = Réglages
+button.start_again = Relancer
+button.open_carplay = Ouvrir CarPlay
+button.about = À propos de Ridge
+button.done = Terminé
+button.back = Retour
+button.close = Fermer
+
+wait.title.no_picture = Image du téléphone indisponible
+wait.title.borrowed = La voiture utilise l'écran
+wait.title.picture = En attente de l'image du téléphone
+wait.title.connecting = Connexion au téléphone
+wait.text.no_picture = Quelque chose dans la voiture a arrêté l'affichage la dernière fois. Fermez et utilisez CarPlay dans la fenêtre de la voiture.
+wait.text.borrowed = CarPlay revient quand la voiture a terminé.
+wait.text.connecting = CarPlay s'ouvre ici dans un instant.
+wait.text.connect = CarPlay s'ouvre ici quand le téléphone est connecté.
+
+settings.full.name = Plein écran
+settings.full.about = CarPlay en pleine hauteur.
+settings.map.name = Carte au volant
+settings.map.about = La carte de votre téléphone sur l'écran conducteur.
+settings.off = Non
+settings.on = Oui
+settings.applies = S'applique à la prochaine connexion du téléphone.
+settings.ended_by_ridge = Désactivée par Ridge. Activez-la pour réessayer.
+
+about.name = Nom
+about.developer = Développeur
+about.version = Version
+about.licence = Licence
+about.disclaimer = Ridge n'est pas conçu par le constructeur de la voiture ni par le fabricant du téléphone, et n'a aucun lien avec eux.
+
+tile.full = CarPlay s'ouvre en pleine hauteur
+tile.map = La carte s'affiche derrière le volant
+tile.cable_full = Le téléphone est arrivé avant Ridge
+tile.cable_map = La carte s'affichera derrière le volant
+tile.off = Activez-le dans les réglages
+tile.paused = Ouvrez Ridge pour le relancer
+tile.next_drive = Ridge ne fait plus rien pendant ce trajet
+tile.unknown_car = Rien n'a été modifié
+tile.ready = Ouvrez Ridge pour CarPlay en pleine hauteur
+tile.map_only_connected = La carte est derrière le volant
+tile.stick = Retirez-la pour utiliser Ridge

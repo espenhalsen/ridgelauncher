@@ -1,0 +1,81 @@
+# Ridge: the texts a driver sees, in Spanish. Translated by machine from en.txt and not yet read by anyone who speaks the language:
+# a better word is one line here.
+# (Only a line that begins with this sign is a note. Everything behind " = " is the text, to the end of the line.)
+name = Español
+code = ES
+flag = es
+
+state.not_connected = No conectado
+state.waiting = En espera
+state.off = Desactivado
+state.stopped = Detenido
+state.connected = Conectado
+
+title.connect = Conecta tu teléfono
+title.cable = Desconecta y vuelve a conectar el cable
+title.off = Ridge está desactivado
+title.paused = Ridge está en pausa
+title.next_drive = Ridge espera al próximo viaje
+title.unknown_car = Ridge no conoce este coche
+title.ready = CarPlay está listo
+title.phone_connected = El teléfono está conectado
+title.stick = La memoria USB está puesta
+
+text.cable_full = El teléfono se conectó antes de que Ridge estuviera listo. Vuelve a conectarlo, y CarPlay se abre a toda altura.
+text.cable_map = Vuelve a conectar el teléfono, y el mapa aparece tras el volante.
+text.off = Activa la pantalla completa o el mapa tras el volante en los ajustes.
+text.paused = Algo falló dos veces seguidas. Ridge no cambia nada hasta que lo inicies de nuevo.
+text.next_drive = Algo en el coche no era como Ridge lo conoce. Ridge no hace nada más en este viaje.
+text.unknown_car = El software de este coche no es el que Ridge espera. No se ha cambiado nada.
+text.ready = Toca para abrir CarPlay a toda altura.
+text.map_only_connected = El mapa está tras el volante. La pantalla completa está desactivada.
+text.stick = Ridge vuelve a iniciarse cuando se retira la memoria.
+text.connect_both_first = CarPlay se abre a toda altura. El mapa tras el volante llega a partir de la segunda conexión.
+text.connect_both = CarPlay se abre a toda altura, y el mapa aparece tras el volante.
+text.connect_full = CarPlay se abre a toda altura. El mapa tras el volante está desactivado.
+text.connect_map_first = El mapa tras el volante llega a partir de la segunda conexión. La pantalla completa está desactivada.
+text.connect_map = El mapa aparece tras el volante. La pantalla completa está desactivada.
+
+button.settings = Ajustes
+button.start_again = Iniciar de nuevo
+button.open_carplay = Abrir CarPlay
+button.about = Acerca de Ridge
+button.done = Listo
+button.back = Atrás
+button.close = Cerrar
+
+wait.title.no_picture = Imagen del teléfono no disponible
+wait.title.borrowed = El coche está usando la pantalla
+wait.title.picture = Esperando la imagen del teléfono
+wait.title.connecting = Conectando con el teléfono
+wait.text.no_picture = Algo en el coche bloqueó la imagen la última vez. Cierra y usa CarPlay en la ventana del coche.
+wait.text.borrowed = CarPlay vuelve cuando el coche termina.
+wait.text.connecting = CarPlay se abre aquí en un momento.
+wait.text.connect = CarPlay se abre aquí cuando el teléfono está conectado.
+
+settings.full.name = Pantalla completa
+settings.full.about = CarPlay a toda altura.
+settings.map.name = Mapa tras el volante
+settings.map.about = El mapa de tu teléfono en la pantalla del conductor.
+settings.off = No
+settings.on = Sí
+settings.applies = Se aplica la próxima vez que se conecte el teléfono.
+settings.ended_by_ridge = Desactivado por Ridge. Actívalo para reintentar.
+
+about.name = Nombre
+about.developer = Desarrollador
+about.version = Versión
+about.licence = Licencia
+about.disclaimer = Ridge no está hecho por el fabricante del coche ni por el del teléfono, y no está vinculado a ellos.
+
+tile.full = CarPlay se abre a toda altura
+tile.map = El mapa aparece tras el volante
+tile.cable_full = El teléfono llegó antes que Ridge
+tile.cable_map = Luego el mapa aparece tras el volante
+tile.off = Actívalo en los ajustes
+tile.paused = Abre Ridge para iniciar de nuevo
+tile.next_drive = Ridge no hace nada más en este viaje
+tile.unknown_car = No se ha cambiado nada
+tile.ready = Abre Ridge para CarPlay a toda altura
+tile.map_only_connected = El mapa está tras el volante
+tile.stick = Retírala para usar Ridge

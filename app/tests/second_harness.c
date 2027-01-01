@@ -1030,6 +1030,7 @@ void second_test_start(void)
     second_times.alone = 3000, second_times.face_gone = 300, second_times.back_again = 100;
     second_times.ask_first = 100, second_times.ask_again = 300; /* (the piece serves an asking at its next look: a quarter of a second at most) */
     second_times.leave = 0; /* unless a word says otherwise: the plane goes back the moment the phone is gone, as most tests take it */
+    second_times.asked_out = 300; /* "askedfor=" says otherwise */
     if (*p == '"') {
         for (p++; *p && *p != '"'; p++) {
         }
@@ -1069,6 +1070,7 @@ void second_test_start(void)
         else if (word_is(p, "nomeeting", &q)) told.nomeeting = 1;
         else if (word_is(p, "alone=", &q)) second_times.alone = number_from(&q);
         else if (word_is(p, "leave=", &q)) second_times.leave = number_from(&q);
+        else if (word_is(p, "askedfor=", &q)) second_times.asked_out = number_from(&q);
         else if (word_is(p, "plane=givesup", &q)) plane_gives_up = 1;
         else if (word_is(p, "planeback=refused", &q)) plane_back_refused = 1;
         else if (word_is(p, "planeback=taken", &q)) plane_back_refused = 0;
@@ -1099,6 +1101,7 @@ void second_test_start(void)
             else if (word_is(p, "end", &q)) say("second_end answers: ", (u32)second_end());
             else if (word_is(p, "wayback", &q)) say("second_way_back answers: ", (u32)second_way_back());
             else if (word_is(p, "forgiven", &q)) say("second_forgiven answers: ", (u32)second_forgiven());
+            else if (word_is(p, "askedout", &q)) second_asked_out(); /* the driver is asked to take the phone out and put it in again */
             else if (word_is(p, "link=slow", &q)) a_link(1);
             else if (word_is(p, "link", &q)) a_link(0);
             else if (word_is(p, "session=early", &q)) a_session(1), a_first_setup();

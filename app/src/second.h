@@ -52,6 +52,11 @@ void second_status(SecondStatus *out);
  * turned it off). With no second keeper running: what the record holds against the second screen is set to nought: the
  * phones in a row that did not stay, the piece's own switching off, and the way of declaring. 1 when the record says so. */
 int second_forgiven(void);
+/* From version 1.0: the driver is being asked to take the phone out and put it in again (the page says so while the phone at
+ * hand was told the car's own size before the keeper of the full height was ready). Said at every look at which that holds,
+ * by the line that leads both keepers (copy.c). A phone that is gone within a while of this was taken out as asked, and is
+ * not held against the second screen (second.c, rule 5). */
+void second_asked_out(void);
 
 /* ---- where the second keeper and the face meet: one piece of shared memory of this program's own ----
  *
@@ -126,6 +131,7 @@ extern struct second_times {
     u32 face_gone; /* a face whose count has stood still this long is gone, and its memory with it */
     u32 back_again; /* between two askings for the driver display's plane back, while it cannot be put back */
     u32 leave;     /* from version 0.10: how long the plane stays led after the phone has gone, while the face lets what it shows go out */
+    u32 asked_out; /* from version 1.0: for how long after the driver was last asked to take the phone out its going is the driver's doing */
 } second_times;
 #endif
 

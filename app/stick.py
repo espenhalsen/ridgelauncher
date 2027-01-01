@@ -5,6 +5,11 @@
     python app/stick.py D:\\                 show what would be put on the stick
     python app/stick.py D:\\ --write         put it there and read it back
     python app/stick.py D:\\ --no-package    only the RIDGE folder (the app is already installed)
+    python app/stick.py D:\\ --logs-only     the folder RIDGE with nothing in it (from version 1.0): a stick that asks for
+                                            nothing. Put in during a drive, or left in over a start, it gets what the unit
+                                            holds for it, the logs of the drives without a stick, and nothing else: no
+                                            report of the unit and none of its lists. With the package, unless
+                                            --no-package is said too; every file this tool ever put into RIDGE is removed
     python app/stick.py D:\\ --files-only    also a plan that keeps to files: nothing about other programs or windows
     python app/stick.py D:\\ --tries 1       how many pieces of work the stick allows (2 if not given; 1 if not given
                                             on a stick with --changes: a second piece of work would carry out the
@@ -212,6 +217,49 @@ def clear(root: Path, copied: Path, write: bool) -> None:
                 print(f"clear: {path.relative_to(root)} is not in the ledger: left where it is")
 
 
+#: Every file this tool can put into RIDGE. A stick that asks for nothing has none of them.
+WORDS = ("auto.txt", "again.txt", "plan.txt", "hold.txt", "later-plan.txt", "later-hold.txt", "show.txt", "face.txt", "large.txt",
+         "hole.txt", "write.txt", "anew.txt", "unit.txt")
+#: The words of this tool that make a stick ask for something: none of them goes with --logs-only.
+ASKING = ("--files-only", "--keep-plan", "--drop-plan", "--tries", "--plan", "--hold", "--later-plan", "--later-hold", "--show", "--face",
+          "--large", "--hole", "--changes", "--anew")
+
+
+def logs_only(root: Path, write: bool, removable: bool, targets: list[Path], vbf: Path) -> int:
+    """The stick that asks for nothing: the folder RIDGE, empty, and the package where one is wanted."""
+    marker = root / "RIDGE"
+    there = [name for name in WORDS if (marker / name).exists()]
+    others = sorted(p.name for p in marker.iterdir() if p.name not in WORDS) if marker.is_dir() else []
+    if others:
+        sys.exit(f"RIDGE holds what this tool did not put there ({', '.join(others)}): move it off the stick first. "
+                 "A stick that asks for nothing has an empty folder RIDGE.")
+    print(f"marker: {marker}\\ with nothing in it: THIS STICK ASKS FOR NOTHING. Put in during a drive, or left in over a start, it gets "
+          "what the unit holds for it (the logs of the drives without a stick) and nothing else: no report of the unit, none of its lists, "
+          "and no line of any plan is carried out")
+    for name in there:
+        print(f"RIDGE\\{name}: " + ("removed" if write else "would be removed"))
+    if not write:
+        print("Nothing was written. Add --write to do it.")
+        return 0
+    if not removable:
+        sys.exit("refusing to write: this is not a removable drive")
+    marker.mkdir(exist_ok=True)
+    for name in there:
+        (marker / name).unlink()
+    for target in targets:
+        (root / target).parent.mkdir(exist_ok=True)
+        usb.copy_verified(vbf.read_bytes(), root / target)
+    left = sorted(p.name for p in marker.iterdir())
+    if left:
+        sys.exit(f"RIDGE is not empty after all: {', '.join(left)}")
+    print("written and read back:")
+    for path in sorted(root.rglob("*")):
+        if path.is_file():
+            print(f"  {path.stat().st_size:>10}  {path.relative_to(root)}")
+    print(f"  {'(empty)':>10}  RIDGE\\")
+    return 0
+
+
 def files_only_plan() -> str:
     lines = [line for line in built_in_plan() if line.split()[0] in ("tree", "file", "report", "lists")]
     return ("# Ridgelauncher's own list of what to copy, without what asks about other programs or about windows.\r\n"
@@ -225,6 +273,9 @@ def main(argv: list[str]) -> int:
     root = Path(argv[0])
     write = "--write" in argv
     with_package = "--no-package" not in argv
+    asks_nothing = "--logs-only" in argv
+    if asks_nothing and any(word in argv for word in ASKING):
+        sys.exit("--logs-only makes a stick that asks for nothing: leave out " + ", ".join(word for word in ASKING if word in argv))
     files_only, keep_plan, drop_plan = (flag in argv for flag in ("--files-only", "--keep-plan", "--drop-plan"))
     if files_only + keep_plan + drop_plan > 1:
         sys.exit("--files-only, --keep-plan and --drop-plan each say what happens to the stick's plan: give one of them")
@@ -320,6 +371,17 @@ def main(argv: list[str]) -> int:
         if not program.exists() or hashlib.sha256(program.read_bytes()).hexdigest() != noted or program.read_bytes() not in vbf.read_bytes():
             sys.exit("the program inside this package is not the one the tests passed (build/app/tested.json); "
                      "run app/check.py and app/package.py --write again")
+    if asks_nothing:
+        targets = places(vbf) if with_package else []
+        for target in targets:
+            print(f"package goes to: {root / target}")
+        others = other_packages(root, targets)
+        if others:
+            sys.exit("The stick holds other package files, and the car may install one of those in place of ours:\n  "
+                     + "\n  ".join(others) + "\nMove them off this stick first.")
+        if (root / "RIDGE" / "out").is_dir():
+            sys.exit("The stick holds what earlier runs wrote (RIDGE\\out). Copy it off and remove it first (--clear --copied FOLDER).")
+        return logs_only(root, write, removable, targets, vbf)
     print(f"marker: {root / 'RIDGE'}\\ and {root / 'RIDGE' / 'auto.txt'}")
     print(f"pieces of work allowed with this stick: {tries} ({root / 'RIDGE' / 'again.txt'})")
     print("anew: " + (f"{root / 'RIDGE' / 'anew.txt'}: WORK THAT IS DONE MAY BE DONE ANEW at every start that finds this stick, {tries} pieces of work in all; "

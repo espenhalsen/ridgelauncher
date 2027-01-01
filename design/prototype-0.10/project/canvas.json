@@ -24,11 +24,20 @@
       "w": 2000,
       "h": 1360,
       "title": "Det Ridge sier på skjermen"
+    },
+    "Language.dc.html": {
+      "x": 0,
+      "y": 2840,
+      "w": 2000,
+      "h": 1280,
+      "title": "Språkvelger i Ridge 1.0.0, klikkbar",
+      "is_interactive": true
     }
   },
   "order": [
     "Main.dc.html",
-    "Messages.dc.html"
+    "Messages.dc.html",
+    "Language.dc.html"
   ],
   "notes": {
     "exact": {
@@ -43,6 +52,13 @@
       "y": 640,
       "w": 440,
       "text": "Ikke sett i bilen ennå: hva bilen viser når telefonen kobles til før Ridge er oppe. Meldingen «Ta kabelen ut og inn» er laget for det tilfellet.",
+      "fill": "orange"
+    },
+    "language": {
+      "x": 2080,
+      "y": 2840,
+      "w": 440,
+      "text": "Forslag til Ridge 1.0.0, ikke bygget ennå. Flaggknappen og listen er slik de skal tegnes på Ridge-siden. Tekstene på engelsk er utkast: si fra om ord du vil ha annerledes.",
       "fill": "orange"
     }
   },

@@ -263,6 +263,12 @@
  *   car qml WORD                      the QML writes RIDGE:WORD to Qt's log
  *   car note KIND TEXT                Qt itself writes a message of that kind
  *   car ticks N MS                    the QML asks N times, MS apart
+ *   car tick-inside                   the next line the program hands the picture is answered by the QML's tick from INSIDE
+ *                                     that very call, as the car's Qt does when the page's Timer is due at the moment a new
+ *                                     line starts another Timer or a fade (Qt 5.1 brings every running Timer up to date
+ *                                     then, and calls a handler whose time has come right there). A line that is handed
+ *                                     while another is being taken is REFUSED, with the warning that Qt gives for it
+ *                                     ("Binding loop detected for property d": tests T-0020 and T-0023)
  *   car wait MS                       so long passes
  *   car stick away|back               the stick is gone for this program from here on (as when a phone session
  *                                     begins), or is there again; what was open on it before stays dead
@@ -8333,6 +8339,22 @@ static void car_begin(void)
         u32 (*finer)(u32) = (u32 (*)(u32))rt_symbol(timers, "timeBeginPeriod");
         if (finer) finer(1);
     }
+    /* And Windows 11 may overlook that asking for a program whose windows cannot be seen (covered, made small, the screen
+     * off with nobody at the PC), as the system's own description of the call says; it may slow such a program down as
+     * well. A sleep of one millisecond then takes fifteen: the made-up phone's pictures come at two thirds of their pace,
+     * and the keeper's wait for an answer, two thousand such sleeps, takes half a minute where it takes four seconds here
+     * and two on the unit. Every process of the made-up unit asks to be left out of both, the way that description gives
+     * (the power throttling state: both kinds under this process's control, both off). Tried on this PC on 2027-01-01:
+     * with the timer's throttle on, 15.6 ms for a sleep of one; left out, 1.9 ms. (Five of the keeper's tests failed that
+     * day in a check that ran while nobody sat at the PC, and passed in the same folder an hour later. That this was the
+     * reason is an inference: the throttle could not be brought about on purpose.) A system that does not know the call
+     * or its bits answers no, and nothing is lost. */
+    {
+        i32 (*inform)(HANDLE, i32, void *, u32) = (i32 (*)(HANDLE, i32, void *, u32))rt_symbol(kernel, "SetProcessInformation");
+        HANDLE (*self)(void) = (HANDLE (*)(void))rt_symbol(kernel, "GetCurrentProcess");
+        u32 state[3] = { 1, 0x1 | 0x4, 0 }; /* its version; execution speed and timer resolution under control; both off */
+        if (inform && self) inform(self(), 4 /* the process's power throttling */, state, (u32)sizeof state);
+    }
     if (pc_count_rate) pc_count_rate(&car_rate);
     if (pc_count) pc_count(&car_began);
     car_began_ticks = real.GetTickCount();
@@ -8697,17 +8719,34 @@ static void *q_context(const void *self)
     return &q_context_object;
 }
 
+static void q_say_to_program(i32 kind, const char *utf8); /* below */
+static i32 q_setting;     /* how deep the made-up Qt stands in taking a line for the picture */
+static int q_tick_inside; /* "car tick-inside": the next line that is taken is answered by the QML's tick from inside the call */
+
 static void q_context_set(void *context, const QtText *name, const QtBox *value)
 {
     static char n[120], v[2400];
     (void)context;
+    if (q_setting) {
+        /* As the car's Qt: the binding of the page's line is marked as being brought up to date, a second change of what
+         * it hangs on is not taken, and Qt says so. The first line stands. */
+        say("qt: REFUSED: a line is handed while another is being taken; the first one stands");
+        q_say_to_program(1, "file:///HDD3/Qt/app/main.qml:36:1: QML Item: Binding loop detected for property \"d\"");
+        return;
+    }
+    q_setting++;
     q_text_plain(name->d, n, (i32)sizeof n);
     q_text_plain((const QtTextHead *)(uptr)value->room[0], v, (i32)sizeof v);
     say("qt: context %s = %s", n, v);
+    if (q_tick_inside) {
+        q_tick_inside = 0;
+        say("qt: the QML's tick comes from inside the taking of that line");
+        q_say_to_program(0, "RIDGE:tick");
+    }
+    q_setting--;
 }
 
 /* The view is handed the address of a file: it has to be one of the made-up unit's files. */
-static void q_say_to_program(i32 kind, const char *utf8); /* below */
 
 static void q_source(void *self, const QtBox *url)
 {
@@ -9060,6 +9099,8 @@ static i32 q_exec(void)
                 q_say_to_program(0, "RIDGE:tick");
                 q_loop_for((u32)number(step->word[3], 10));
             }
+        } else if (is(what, L"tick-inside")) {
+            q_tick_inside = 1;
         } else if (is(what, L"wait") && step->count >= 3) {
             q_loop_for((u32)number(step->word[2], 10));
         } else if (is(what, L"frame")) {

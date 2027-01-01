@@ -1,12 +1,27 @@
 # Ridgelauncher, the app
 
-The program that runs on the head unit. Version 0.10.0.
+The program that runs on the head unit. Version 1.0.0.
 
 **How to read this page.** It is the program's working log: what each version added and why, written as the work went. After two status notes from the first days, the newest version comes first. Names such as T-0023 and D-051 are the project's test records and decisions, and paths such as `docs/plans/`, `docs/tests/`, `research_notes/` and `private/` are its working papers. Those are not part of the public repository, whose own `docs/` holds the public pages only. The public pages tell the same story in fewer words: how Ridge works, how it is kept safe, how it is installed and how it is built.
 
 **Status (2026-12-25, evening): version 0.1 was installed and started in the car, and took the head unit down a third of a second after it started, at the start of its own graphics (T-0006). Version 0.2 is built and tested on a PC and against a made-up unit. It has never run on a head unit; that is T-0007.**
 
 **Status (2026-12-27): version 0.2.2 has run three times on the unit (T-0007, T-0008) without a fault and has brought back what the project now works from. Version 0.3.0 was written in the night to 2026-12-27 and is tested on a PC and against the made-up unit; on a head unit its new parts have never run. That is T-0010.**
+
+## What version 1.0.0 adds: ten languages, and what the first day in the car asked for
+
+**Built and tried at the desk on 2026-12-31; in the owner's car since 2027-01-01 (test T-0024: installed and gone through by the owner; its logs are not read yet).** The design, with what is mended and what is left, is `docs/plans/2026-12-31-version-1.0-design.md`. In the car the program does what version 0.10.0 did; what is new is what a driver reads and chooses.
+
+- **Ten languages** (`lang/`: one file for each, 67 texts, English the source): English, Dansk, Deutsch, Español, Français, Italiano, Nederlands, Norsk, Suomi, Svenska. English and Norwegian were written for the project; **the eight others were translated by machine and have been read by nobody who speaks them.** A correction is one line of one file.
+- **The chooser** (`qml/Home.qml`): a button with the flag of the language that holds, at the foot of the rail on the first page; a touch opens a list upward, two columns of five. The program starts in English (the car does not say which language its own screens speak) and keeps the driver's choice in a record of its own (`src/home.c`). The tile's two lines, which the car draws itself, are in the same language.
+- **The build makes what the program reads** (`texts.py`, `flags.py`): `Texts.js` for the page, `texts.h` for the program, and one picture with the ten flags, each drawn from its own measures. A language file that does not hold together stops the build, with the file and the line.
+- **Every text has room where it stands, in every language** (`tests/test_qml_fit.py`): each page is drawn in each language, at the car's width and narrower, also with copies of the car's own type where a PC has them. Those copies have every letter the ten languages use.
+- **A stick that says nothing gets nothing but the logs.** A stick with the folder `RIDGE` and no file in it used to get a report of the unit with its lists, which hold the car's identity. Now it gets what the unit holds for it and nothing else; the report is asked for with `RIDGE\unit.txt`.
+- **From the first day in the car** (T-0023): a phone that the driver takes out because the page asks for it is no longer counted against the map; the page's warning at every start is gone; the sentence at a pause says no more than holds.
+- **The page's other, rare warning** ("Binding loop detected for property d", once in six starts): its cause was found by a reader, in Qt 5.1's own source. In the car's Qt the page's half-second tick can come from inside the handing of a new line to the page; the look of that tick handed its own line inside the first, Qt refused it, and the page stood one line behind until the line next changed. A look that comes from inside a handing hands nothing now (`src/face.c`, `refresh`), and the next look does. The made-up Qt of the tests can do as the car's does (`tests/standin.c`, the script word `car tick-inside`).
+- **The guard**: the two small defects a reader found after the first day are mended, each with its test, and the working copy writes a line for each risky moment.
+- **The package's count of files is written as the unit reads it** (`tools/ihupack`; 2027-01-01). The unit's installer takes the count at the head of a package's descriptor in hexadecimal and gives the file up when it finds fewer records than the count. The packer wrote it in decimal, which is the same text up to nine files; the first package of this version, with ten files, was refused by the car ("could not read the file"). Found by reading our copy of the unit's own installer; the inspector reads the count as the unit does now.
+- **Left**: a phone that is in the cable when the car starts still has to be taken out and put in; the screen for a stick's own work is in Norwegian.
 
 ## What version 0.10.0 adds: it works without the stick
 
@@ -435,7 +450,7 @@ python app/package.py --write                 make it: for the car's part, with 
 python app/prepare.py --volvo E:\ --stick D:\  the same, labelled to match Volvo's own update, and put on a stick
 ```
 
-**Only a tested program is packed.** The build gives the same bytes from the same sources (verified by us: two builds from scratch have the same SHA-256, and the program holds no path or name from the PC it was built on). `check.py` notes the SHA-256 of the program the tests passed with; `package.py` builds the program anew and refuses to write a package unless it is that very program. After any change to the sources, `check.py` has to be run again.
+**Only a tested program is packed.** The build gives the same bytes from the same sources (verified by us: two builds from scratch have the same SHA-256, and the program holds no path or name from the PC it was built on). `check.py` notes the SHA-256 of the program the tests passed with; `package.py` builds the program anew and refuses to write a package unless it is that very program. After any change to the sources, `check.py` has to be run again. From version 1.0 the note holds the sums of the five files of the program's picture as the tests drew them (the made-up unit's folder), and the check stops where the unit's folder holds other files before the tests or after them: a text or a line of the page that changes while the tests run is never noted as tested. The unit's program is built before the programs of the tests as well as after them, and has to be the same bytes both times, so a source of the program that changes while the builds run is noticed too.
 
 Needs LLVM (clang, lld-link, llvm-lib) and Python 3.10 or newer. There is no C library, no platform header and no third-party build kit: the structures, numbers and function signatures the program shares with the system are declared in [`src/os.h`](src/os.h), and the text formatter, the memory routines and the start-up code are in [`rt/`](rt/).
 

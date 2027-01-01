@@ -53,7 +53,17 @@ class TheFileItself(unittest.TestCase):
         code = code_only(SOURCE)
         for later, what in ((r"=>", "an arrow function"), (r"\blet\s", "let"), (r"\bconst\s", "const"), (r"`", "a template text"),
                             (r"\bclass\s", "a class"), (r"\.\.\.", "a spread"), (r"\bfor\s*\([^)]*\bof\b", "for-of"),
-                            (r"\?\.", "optional chaining"), (r"\?\?", "the ?? operator"), (r"\basync\b|\bawait\b", "async")):
+                            (r"\?\.", "optional chaining"), (r"\?\?", "the ?? operator"), (r"\basync\b|\bawait\b", "async"),
+                            # What a text or a list could not do in the car's Qt (the reader of the page, 2026-12-31: none was in
+                            # the files, and the Qt of the tests knows them all, so a later line with one would pass here and
+                            # fail in the car):
+                            (r"\.(includes|startsWith|endsWith|find|findIndex|padStart|padEnd|repeat|fill|flat|flatMap)\(", "a newer method of a text or a list"),
+                            (r"\bObject\.(assign|values|entries|fromEntries)\b|\bArray\.(from|of)\b", "a newer function of Object or Array"),
+                            (r"\*\*", "the ** operator"), (r"\bfunction\s*\w*\s*\([^)]*=", "a default value of a parameter"),
+                            (r"\{\s*\[", "a computed name in an object"), (r"\bnew\s+(Map|Set|Promise|Symbol)\b|\bSymbol\(", "Map, Set, Promise or Symbol"),
+                            # (Two names or more with nothing behind them, between braces. One short name alone, "{ a }", reads
+                            # as a block and is not looked for: the ninth reader of 2026-12-31, doubt 6.)
+                            (r"\{\s*[A-Za-z_]\w*\s*(,\s*[A-Za-z_]\w*\s*)+\}", "short names in an object")):
             self.assertIsNone(re.search(later, code), f"main.qml uses {what}, which the car's Qt does not know")
         for newer in ("Qt.labs", "QtQuick.Controls", "QtQuick.Layouts", "QtGraphicalEffects", "Connections {", "Binding {", "grabToImage"):
             self.assertNotIn(newer, code)
@@ -277,7 +287,10 @@ class InAQt(unittest.TestCase):
         self.assertEqual(self.result["errors"], [])
         said = self.result["said_at_start"] + [s for step in self.result["steps"].values() for s in step["said"]]
         other = [text for kind, text in said if not text.startswith("RIDGE:")]
-        self.assertEqual(other, [], "Qt or the QML said something that was not meant for the program")
+        # (One line from version 1.0: the page says once, for the log, what its Qt takes the language to be: Home.qml.)
+        self.assertEqual([text for text in other if not text.startswith("the page's Qt says its language is ")], [],
+                         "Qt or the QML said something that was not meant for the program")
+        self.assertEqual(len(other), 1, other)
 
     def test_it_tells_the_program_that_it_is_there_asks_for_news_and_says_when_it_has_drawn(self):
         start = [text for _, text in self.result["said_at_start"]]
@@ -336,7 +349,7 @@ class InAQt(unittest.TestCase):
             self.assertEqual(x - TILE["x"], (rail - mark) // 2, name)          # in the middle of the rail
             self.assertGreaterEqual(y, top, name)
             self.assertLessEqual(y + h, top + band + mark, name)                # at its head
-            for x, y, w, h, kind, text in self.boxes(name):
+            for x, y, w, h, kind, text, *_ in self.boxes(name):
                 if kind != "text":
                     continue
                 self.assertGreaterEqual(y, top, (name, text))

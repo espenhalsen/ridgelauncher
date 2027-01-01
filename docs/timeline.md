@@ -1,6 +1,6 @@
 # Timeline
 
-Ridge went from a first idea to both screens working in eight days at the end of December 2026, and to its first release on the ninth. This is how it went, including the parts that failed. The photographs are from the car. Names of streets and places, of the phone and of a playlist have been removed from them, or cannot be read.
+Ridge went from a first idea to both screens working in eight days at the end of December 2026, to its first release on the ninth, and to version 1.0.0 on the tenth. This is how it went, including the parts that failed. The photographs are from the car. Names of streets and places, of the phone and of a playlist have been removed from them, or cannot be read.
 
 ## 23 and 24 December: getting to know the car
 
@@ -64,16 +64,16 @@ Ridge went from a first idea to both screens working in eight days at the end of
 
 *12:13. The phone's picture in Ridge's own view, in the right colours.*
 - In the afternoon the picture comes up for half a second before the app steps back, because one set of numbers in the car was not what it expected.
-- At 16:48 it holds: 27 minutes of driving with CarPlay in full height, and 157 touches that reach the phone.
+- At 16:48 it holds: 27 minutes of driving with CarPlay at full height, and 157 touches that reach the phone.
 
-![CarPlay in full height with a finger on the screen](img/full-screen-holds.jpg)
+![CarPlay at full height with a finger on the screen](img/full-screen-holds.jpg)
 
-*16:51. CarPlay in full height, and a touch that reaches the phone.*
+*16:51. CarPlay at full height, and a touch that reaches the phone.*
 - In the evening full screen works at every drive, and the picture comes back by itself after the reversing camera.
 
 ## 30 December: the driver display
 
-- Two reviewers who did not write the code read it and find nineteen faults. One of them would have kept the first step from ever working. They are fixed, and the tests are changed so that such a fault cannot hide again.
+- Two machine readers that did not write the code read it and find nineteen faults. One of them would have kept the first step from ever working. They are fixed, and the tests are changed so that such a fault cannot hide again.
 - At 02:20 at night the phone's own map view appears in the driver display, between the two instruments. On the second drive it stays there for 77 minutes.
 
 ![The measuring card in the driver display](img/card-in-the-driver-display.jpg)
@@ -86,7 +86,7 @@ Ridge went from a first idea to both screens working in eight days at the end of
 
 ![Both screens, with a route offered on the centre screen](img/both-screens-1.jpg)
 
-*02:21. Both screens at once, with CarPlay in full height on the centre screen.*
+*02:21. Both screens at once, with CarPlay at full height on the centre screen.*
 
 ![Both screens showing the map](img/both-screens-2.jpg)
 
@@ -103,6 +103,20 @@ Ridge went from a first idea to both screens working in eight days at the end of
 ## 31 December: without the stick, and the first release
 
 - Version 0.10 is built in one night. It needs no stick in the car: the car starts it, a page of its own has two switches, and a count of failed starts makes it pause after two failures in a row.
-- The code is read six times that night by reviewers who had not written it, the first reading what the version before had left, the second everything that was new, each of the four after it the fixes that came out of the reading before. Every round finds something real, and the rule that counts failed starts is written five times before a reader finds the count right.
+- The code is read six times that night by machine readers that had not written it, the first reading what the version before had left, the second everything that was new, each of the four after it the fixes that came out of the reading before. Every round finds something real, and the rule that counts failed starts is written five times before a reader finds the count right.
 - In the car that day: the car starts Ridge by itself on three drives of three, gives it the full-height view nine times of nine, and the Ridge mark fades in behind the wheel before the map. No part of Ridge ends on a fault.
 - The same afternoon, version 0.10.0 is published as a pre-release of 1.0.0.
+
+## 31 December, evening, and 1 January 2027: ten languages, and version 1.0.0
+
+- On the afternoon of the first release, the owner asks for a choice of language: a flag on Ridge's page that opens a list. By night the page speaks ten languages. Each one is a plain text file, and the build draws the ten flags itself.
+
+![Ridge's first page with the list of ten languages open](img/language-list.png)
+
+*The list of languages, drawn on a PC from the app's own page files.*
+- Four machine readers go through it. One of them finds, in Qt's own source, a likely cause of a rare warning that the first day's logs had left unexplained: the page could be handed a new state while it was still taking the one before.
+- Sixty of the new rules are broken on purpose to see that a test notices. Two tests turn out to try less than they said, and are made sharper.
+- In the car the next afternoon, the car answers that the version before cannot be uninstalled. After a restart of the car it is gone.
+- Then the car answers that it cannot read the new package. The reason is found in ten minutes, by reading the car's own installer: the package counted its files in decimal, and the car reads that count in hexadecimal. Up to nine files the two look the same. This was our first package with ten.
+- Sixteen bytes later the package goes in, and version 1.0.0 is published the same day.
+

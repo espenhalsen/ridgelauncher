@@ -737,7 +737,7 @@ class Screens(Built):
             self.assertGreater((folder / "report.txt").stat().st_size, 1000)
             self.assertEqual(text.count("job: report started"), 1)
             self.assertEqual(text.count("job: ended in state 2"), 1)
-            self.assertTrue(text.lstrip().startswith("0.000  Ridgelauncher 0."), text[:80])
+            self.assertRegex(text.lstrip()[:40], r"^0\.000  Ridgelauncher \d+\.\d+\.\d+,", text[:80])
             self.assertIn("start arguments", text)
         self.assertNotIn("from the start of this run", logs[0])
         self.assertIn("from the start of this run", logs[1])
@@ -806,7 +806,7 @@ class WholeProgram(Built):
             self.assertIn("already running; leaving", log)
             self.assertNotIn("window: screen", log)
             self.assertNotIn("output folder", log)               # it left before it had written anything
-            self.assertNotIn("Ridgelauncher 0.", log)
+            self.assertNotRegex(log, r"Ridgelauncher \d+\.")
             rest = first.communicate(timeout=30)[0].decode("utf-8", "replace")
         finally:
             if first.poll() is None:
@@ -1205,7 +1205,7 @@ class Work(Built):
         self.assertEqual(first, support.PC.parent / "data" / "out" / "latest")
         text = (second / "ridge.log").read_text(encoding="utf-8")
         self.assertEqual(text.count("job: report started"), 1)            # the earlier run's log was replaced
-        self.assertIn("Ridgelauncher 0.", text)                           # and it holds the lines from before the work
+        self.assertRegex(text, r"Ridgelauncher \d+\.\d+\.\d+, started")    # and it holds the lines from before the work
 
     def test_a_chosen_range_of_memory_is_copied_exactly(self):
         # A library of the system lies at the same address in every program, so this test can
@@ -1288,7 +1288,9 @@ class TestedProgram(unittest.TestCase):
         self.assertEqual(self.check.state(self.image)[0], "different")
         # From version 0.4 the files of the program's picture lie beside the program, go into the package
         # with it, and are noted with it.
-        picture = {"main.qml": b"a picture", "Home.qml": b"its page without a stick", "Tokens.js": b"its colours"}
+        picture = {"main.qml": b"a picture", "Home.qml": b"its page without a stick", "Tokens.js": b"its colours",
+                   "Texts.js": b"its texts in every language", "flags.png": b"the flags beside them"}
+        self.assertEqual(sorted(picture), sorted(build.QML_FILES))
         for name, data in picture.items():
             (self.folder / name).write_bytes(data)
         note = {"sha256": hashlib.sha256(b"a program").hexdigest(), "tests": 60, "when": "2026-12-25T05:00:00+01:00"}
@@ -1321,6 +1323,27 @@ class TestedProgram(unittest.TestCase):
         self.assertLess(tests, again)                                  # compared with a build made after them
         self.assertIn("hashlib.sha256(first).hexdigest()", source)     # and it is that first program that is noted
         self.assertNotIn("!= image.read_bytes()", source)              # never a file compared with itself
+        # The same for the files of the program's picture, from version 1.0 (the reader of the page, 2026-12-31): what is
+        # noted is what the tests drew, the files of the made-up unit's folder, read before the tests; the unit's folder
+        # has to hold the same before them and still after them.
+        taken = main.index('drawn = {name: sha256(build.OUT / "standin" / name) for name in build.QML_FILES}')
+        same = 'if {name: sha256(image.parent / name) for name in build.QML_FILES} != drawn:'
+        self.assertEqual(main.count(same), 2)
+        self.assertLess(taken, main.index(same))
+        self.assertLess(main.index(same), tests)                       # once before the tests
+        self.assertLess(again, main.rindex(same))                      # and once after the build that follows them
+        self.assertIn('"picture": drawn}', main)
+        # And the unit's program is built before any program of the tests as well, and has to be the same bytes when they
+        # are all built (the ninth reader of 2026-12-31, finding 4), with the piece made anew before each later build of it.
+        early = main.index("before = build.build_unit(tools).read_bytes()")
+        self.assertLess(early, main.index("build.build_standin(tools)"))
+        self.assertLess(main.index("build.build_plane2_test(tools)"), kept)
+        self.assertLess(kept, main.index("if first != before:"))
+        self.assertLess(main.index("if first != before:"), tests)
+        self.assertEqual(main.count("build.build_piece_image(tools)"), 3)
+        self.assertLess(main.rindex("build.build_piece_image(tools)"), again)
+        self.assertLess(tests, main.rindex("build.build_piece_image(tools)"))
+        self.assertEqual(main.count("return 1"), 5)                    # the five ways out without a note: the builds, the picture's files twice, the tests, the program
 
     def test_a_run_side_by_side_holds_every_test_once_and_has_to_add_up(self):
         # From 2026-12-29 the tests against the made-up unit run several at a time (decision D-108). Every test is in exactly
@@ -1366,16 +1389,31 @@ class TestedProgram(unittest.TestCase):
         self.assertFalse(check.only_the_cars_files(why[1:2], 1))       # another reason alone
         self.assertFalse(check.only_the_cars_files(why[:1], 2))        # the runner counted more than were named
         self.assertFalse(check.only_the_cars_files([], 0))
-        # The sentence is the one the test says when it leaves itself out, and no other test says it.
-        saying = [path.name for path in sorted(HERE.glob("test_*.py"))
-                  if path.name != "test_app.py" and reason in path.read_text(encoding="utf-8")]
-        self.assertEqual(saying, ["test_standin_face.py"])
+        # From version 1.0 there is a second reason of the same kind: the tests that draw every page with the car's own
+        # type, which is no more in the repository than the car's libraries are.
+        other = check.WITHOUT_THE_CARS_TYPE
+        self.assertEqual(check.FOR_WANT_OF, (reason, other))
+        fit = [("test_qml_fit.WithTheCarsLightType.test_every_text_of_every_language_has_room", other)]
+        self.assertTrue(check.only_the_cars_files(fit, 1))
+        self.assertTrue(check.only_the_cars_files(why[:1] + fit, 2))
+        self.assertFalse(check.only_the_cars_files(why[:2] + fit, 3))
+        # Each sentence is the one a test says when it leaves itself out, and no other test file says it.
+        for sentence, where in ((reason, "test_standin_face.py"), (other, "test_qml_fit.py")):
+            saying = [path.name for path in sorted(HERE.glob("test_*.py"))
+                      if path.name != "test_app.py" and sentence in path.read_text(encoding="utf-8")]
+            self.assertEqual(saying, [where])
+        import test_qml_fit
+        self.assertEqual(test_qml_fit.WITHOUT_THE_CARS_TYPE, other)
         source = (HERE.parent / "check.py").read_text(encoding="utf-8")
         self.assertIn("good = named.returncode == 0 and only_the_cars_files(why, int(count.group(1)) if count else 0)", source)
         self.assertIn("note[LEFT_OUT] = out", source)
+        # A group that fails for something left out says which test and why (until version 1.0 its last line said "OK").
+        self.assertIn("left out for another reason than the want of the car's own files", source)
         # And the note's sentence says it, so that whoever packs the program reads it.
         import json
-        picture = {"main.qml": b"a picture", "Home.qml": b"its page without a stick", "Tokens.js": b"its colours"}
+        picture = {"main.qml": b"a picture", "Home.qml": b"its page without a stick", "Tokens.js": b"its colours",
+                   "Texts.js": b"its texts in every language", "flags.png": b"the flags beside them"}
+        self.assertEqual(sorted(picture), sorted(build.QML_FILES))
         for name, data in picture.items():
             (self.folder / name).write_bytes(data)
         note = {"sha256": hashlib.sha256(b"a program").hexdigest(), "tests": 60, "when": "2026-12-31T15:00:00+01:00",
@@ -1460,6 +1498,88 @@ class StickPlan(unittest.TestCase):
             self.assertEqual(sorted(p.name for p in folder.rglob("*")), ["RIDGE", "plan.txt"])
         finally:
             shutil.rmtree(folder, ignore_errors=True)
+
+
+class StickThatAsksForNothing(unittest.TestCase):
+    """From version 1.0: a stick with the folder RIDGE and nothing in it gets what the unit holds for it and nothing else
+    (app/src/app.c), and the tool that writes sticks can make one (app/stick.py, --logs-only)."""
+
+    def setUp(self):
+        self.folder = Path(tempfile.mkdtemp(prefix="ridge-stick-nothing-"))
+        self.addCleanup(shutil.rmtree, self.folder, True)
+
+    def said(self, *words: str) -> str:
+        import contextlib
+        import io
+        import stick
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(stick.main([str(self.folder), "--no-package", "--logs-only", *words]), 0)
+        return out.getvalue()
+
+    def test_it_says_what_such_a_stick_is_and_writes_nothing_without_the_word(self):
+        said = self.said()
+        self.assertIn("THIS STICK ASKS FOR NOTHING", said)
+        self.assertIn("no report of the unit", said)
+        self.assertIn("Nothing was written", said)
+        self.assertEqual(list(self.folder.rglob("*")), [])
+
+    def test_no_word_that_asks_for_something_goes_with_it(self):
+        import stick
+        for words in (["--face"], ["--tries", "2"], ["--anew", "--tries", "3"], ["--files-only"], ["--plan", "x.txt"], ["--changes"]):
+            with self.assertRaises(SystemExit) as stop:
+                stick.main([str(self.folder), "--no-package", "--logs-only", *words])
+            self.assertTrue(str(stop.exception).startswith("--logs-only makes a stick that asks for nothing: leave out --"), words)
+            for word in words:
+                if word.startswith("--"):
+                    self.assertIn(word, str(stop.exception), words)                      # each of them is named
+        self.assertEqual(list(self.folder.rglob("*")), [])
+
+    def test_every_file_the_tool_ever_put_into_the_folder_is_named_for_removal_and_a_strangers_file_stops_it(self):
+        import stick
+        marker = self.folder / "RIDGE"
+        marker.mkdir()
+        for name in stick.WORDS:
+            (marker / name).write_text("x")
+        said = self.said()
+        for name in stick.WORDS:
+            self.assertIn(f"RIDGE\\{name}: would be removed", said)
+        self.assertEqual(sorted(p.name for p in marker.iterdir()), sorted(stick.WORDS))      # looking removed nothing
+        # The list is every file the tool writes into the folder: the names in its own writing part, and the new word.
+        source = (HERE.parent / "stick.py").read_text(encoding="utf-8")
+        written = set(re.findall(r'root / "RIDGE" / "([a-z-]+\.txt)"', source)) | set(re.findall(r'\("([a-z-]+\.txt)", ', source))
+        self.assertLessEqual(written, set(stick.WORDS))
+        self.assertIn("unit.txt", stick.WORDS)                                           # (which asks for the report of the unit: src/jobs.c)
+        (marker / "notes.txt").write_text("somebody's own")
+        with self.assertRaises(SystemExit) as stop:
+            stick.main([str(self.folder), "--no-package", "--logs-only"])
+        self.assertIn("RIDGE holds what this tool did not put there (notes.txt)", str(stop.exception))
+
+    def test_what_earlier_runs_wrote_stops_it_and_only_a_removable_drive_is_written_to(self):
+        import stick
+        (self.folder / "RIDGE" / "out" / "20261231-120000").mkdir(parents=True)
+        with self.assertRaises(SystemExit) as stop:
+            stick.main([str(self.folder), "--no-package", "--logs-only"])
+        self.assertIn("RIDGE\\out", str(stop.exception))
+        shutil.rmtree(self.folder / "RIDGE" / "out")
+        with self.assertRaises(SystemExit) as stop:
+            stick.main([str(self.folder), "--no-package", "--logs-only", "--write"])
+        self.assertIn("not a removable drive", str(stop.exception))
+
+    def test_written_it_is_an_empty_folder(self):
+        import contextlib
+        import io
+        import stick
+        marker = self.folder / "RIDGE"
+        marker.mkdir()
+        for name in ("auto.txt", "again.txt", "plan.txt", "write.txt"):
+            (marker / name).write_text("x")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(stick.logs_only(self.folder, True, True, [], self.folder / "none.vbf"), 0)   # (as on a removable drive)
+        self.assertEqual(list(marker.iterdir()), [])
+        self.assertTrue(marker.is_dir())
+        self.assertIn("(empty)  RIDGE\\", out.getvalue())
 
 
 class StickAsksForTheFace(unittest.TestCase):
@@ -1735,6 +1855,22 @@ class Preparation(unittest.TestCase):
             ledger.write_text(json.dumps({"parts": {"31667039": [{"version": v, "sha256": "", "note": ""} for v in ("AA", "RA", "RB")]}}))
             self.assertEqual(self.prepare.ridge_version("31667039"), "RC")
             self.assertEqual(self.prepare.ridge_version("32218469"), "RA")
+            # From version 1.0 the series goes on past RZ, where it ended until then (RY was the package of version 0.10.0).
+            held = lambda *versions: ledger.write_text(json.dumps({"parts": {"31667039": [{"version": v, "sha256": "", "note": ""} for v in versions]}}))
+            held("AA", *("R" + letter for letter in "ABCDEFGHIJKLMNOPQRSTUVWXY"))
+            self.assertEqual(package.next_version("31667039"), "RZ")
+            held("AA", *("R" + letter for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"))
+            self.assertEqual(package.next_version("31667039"), "SA")
+            self.assertEqual(self.prepare.ridge_version("31667039"), "SA")
+            # Letters of somebody's own choosing that are no part of the series change nothing, and the series never goes back
+            # to letters it has passed over: the next is the one after the latest of the series that the ledger holds.
+            held("AA", "QA", "QB", "RA", "SC")
+            self.assertEqual(package.next_version("31667039"), "SD")
+            self.assertEqual((package.SERIES[0], package.SERIES[25], package.SERIES[26], package.SERIES[-1], len(package.SERIES)), ("RA", "RZ", "SA", "ZZ", 234))
+            self.assertEqual(package.SERIES, sorted(package.SERIES))                 # always later, as the unit's own letters go
+            held("ZZ")
+            with self.assertRaises(SystemExit):
+                package.next_version("31667039")
         finally:
             package.LEDGER = before
 

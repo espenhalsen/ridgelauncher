@@ -52,6 +52,12 @@ def a_record(head: str, **fields: int) -> bytes:
     return (text + f"end {zlib.crc32(text.encode()):08x}\n").encode()
 
 
+def language_record(letters: str, count: int = 1) -> bytes:
+    """The record of the language (src/home.c): the head, a count, the two letters, and the checksum."""
+    text = f"ridge language 1\ncount {count}\nlang {letters}\n"
+    return (text + f"end {zlib.crc32(text.encode()):08x}\n").encode()
+
+
 def read_record(path: Path) -> dict:
     text = path.read_text()
     return {name: int(value) for name, value in re.findall(r"(?m)^(\w+) (\d+)$", text)}
@@ -99,6 +105,23 @@ class Home(unittest.TestCase):
     def pictures(self, log: str) -> list[dict]:
         return [json.loads(line) for line in re.findall(r"stand-in: qt: context ridgeData = (\{.*?\})\r?\n", log)]
 
+    def language(self, letters: str) -> None:
+        """The record of the language as an earlier start left it (from version 1.0)."""
+        self.data.mkdir(parents=True, exist_ok=True)
+        (self.data / "language.txt").write_bytes(language_record(letters))
+
+    def chosen(self) -> str | None:
+        """The language the newest whole record of it names, or None."""
+        found = []
+        for name in ("language.txt", "language.2.txt"):
+            path = self.data / name
+            if path.is_file():
+                text = path.read_text()
+                body, _, end = text.rpartition("end ")
+                if text.startswith("ridge language 1\n") and end.strip() == f"{zlib.crc32(body.encode()):08x}":
+                    found.append((int(re.search(r"(?m)^count (\d+)$", text).group(1)), re.search(r"(?m)^lang (\w+)$", text).group(1)))
+        return max(found)[1] if found else None
+
     def lists(self) -> str:
         """What the working copies' plans wrote in their lists, in the hold."""
         return "".join(p.read_text(encoding="utf-8", errors="replace") for p in sorted((self.data / "hold").glob("*/files.tsv")))
@@ -128,7 +151,7 @@ class TheStart(Home):
         self.assertTrue(shown and all(p["home"] == 1 for p in shown))
         self.assertEqual(shown[-1]["says"], SAYS["connect"])
         self.assertEqual((shown[-1]["sfull"], shown[-1]["smap"]), (1, 1))               # no settings yet: both on
-        self.assertIn("stand-in: qt: tile texts [Koble til telefonen]", log)
+        self.assertIn("stand-in: qt: tile texts [Connect your phone]", log)             # a program that was told no language speaks English (from version 1.0)
         # Nothing outside the program's own data folder is made, changed or removed.
         after = support.tree_state(self.unit.root)
         outside = {name: state for name, state in after.items() if "\\data\\" not in "\\" + name + "\\"}
@@ -365,7 +388,7 @@ class TheGuard(Home):
         self.assertFalse((self.data / "status.txt").exists())                           # no working copy ran
         shown = self.pictures(log)
         self.assertEqual(shown[-1]["says"], SAYS["paused"])
-        self.assertIn("stand-in: qt: tile texts [Ridge er satt p", log)                 # the tile's own two lines say the same
+        self.assertIn("stand-in: qt: tile texts [Ridge is paused] [Open Ridge to start again]", log)   # the tile's own two lines say the same
         self.assertEqual(self.newest("home")["failed"], 2)                              # and it stays so: only the driver's word ends the rest
 
     def test_a_stretch_that_ended_clean_sets_the_count_to_nought_at_the_start_after_it(self):
@@ -466,10 +489,15 @@ class TheGuard(Home):
         would have its start written down as a risky moment, the unit would be down within the minute, and two drives
         that ended as drives do would rest the program (the sixth reader of 2026-12-31, finding 1). The record stays as the
         copy left it: lived through. (Here the copy faults after its minute and, by a word for the tests, leaves its last
-        word out; the face ends between the first asking, a second after the copy went, and the second, two seconds after.)"""
-        self.a_car("qml ready", f"will 3 {AREA}", "did", "qml drawn", "ticks 36 60")    # the face lives a little over two seconds
+        word out; the face ends between the first asking, two and a half seconds after the copy went, and the second, five
+        seconds after. With a second and two it failed whenever this PC was busy: from version 1.0 a start on its way out
+        judges by the tests' shorter time as a look does, and a face that ended two seconds after the copy counted it, as
+        the rule has it.)"""
+        # (Fourteen long ticks and not seventy short ones: every waking can only come late, and seventy of them used up
+        # the second of room on a PC that stalls: the ninth reader of 2026-12-31, doubt 5c.)
+        self.a_car("qml ready", f"will 3 {AREA}", "did", "qml drawn", "ticks 14 300")   # the face lives a little over four seconds
         self.proven()
-        code, log, _ = self.unit.start(*FAST, "--home-fault-look", "12", "--home-fault-silent", "--home-again-ms", "1000", "--home-longest-ms", "4000")
+        code, log, _ = self.unit.start(*FAST, "--home-fault-look", "12", "--home-fault-silent", "--home-again-ms", "2500", "--home-longest-ms", "6000")
         self.assertEqual(code, 0, log)
         self.assertIn("home: the working copy is gone without a word of its own: nothing is counted and nothing is started now", log)
         self.assertNotIn("counted as a start that failed", log)
@@ -513,6 +541,103 @@ class TheGuard(Home):
                 self.assertEqual(log.count(back), 1 if same else 0, log)
                 self.assertEqual(log.count(": a working copy is started"), 1 if same else 0, log)
                 self.assertNotIn("home: begun", self.lists())                           # no line "home" was carried out: nothing is begun by a program that rests
+                # The start's own moment is lived through when it ends, with the unit up: also beside the copy that only makes
+                # the way back, which never writes the record of starts. (The seventh reader of 2026-12-31, finding 1.1: this
+                # test ran the sequence and did not look at the record, which stood at "not lived through"; the next start in
+                # a later stretch would have counted a third failed start that never was.)
+                left = self.newest("home")
+                self.assertEqual((left["failed"], left["safe"]), (2, 1), log[-2500:])
+                if same:
+                    self.assertIn("this start says itself that its risky moment is lived through", log)   # (the minute is six looks here)
+
+    def test_a_start_that_leaves_before_its_minute_beside_the_way_back_copy_says_lived_through_on_its_way_out(self):
+        """The same finding, by the other way out: the car ends the face before the start's minute is over (it is twelve seconds
+        here), while the copy that only makes the way back is still known. And the start after it, in a later stretch of
+        the unit being up, counts nothing more."""
+        self.a_car("qml ready", f"will 3 {AREA}", "did", "qml drawn", "ticks 16 60")
+        self.proven()
+        self.starts(failed=1, safe=0, ticks=1, gone=2)
+        log = self.start("--home-longest-ms", "300", "--wait-ms", "2000")
+        self.assertIn("home: 2 failed starts in a row now: the program rests", log)
+        self.assertEqual(log.count(": a working copy is started"), 1, log)
+        self.assertNotIn("this start says itself", log)                                 # the minute was not over
+        self.assertIn("home: this start ends in order, with the unit up and no working copy left behind but the one that only makes the way back: its "
+                      "risky moment is lived through", log)
+        left = self.newest("home")
+        self.assertEqual((left["failed"], left["safe"]), (2, 1))
+        # An hour later the unit goes down, and comes up again: the record is of an earlier stretch now.
+        self.starts(failed=2, safe=1, ticks=LONG_AGO, gone=left["gone"])
+        log = self.start()
+        self.assertIn("home: 2 failed starts in a row now: the program rests", log)     # two, as it was: not three
+        self.assertEqual(self.newest("home")["failed"], 2)
+
+    def test_a_working_copy_whose_record_says_that_a_stick_ended_it_ended_in_order_whatever_else_it_says(self):
+        """The seventh reader of 2026-12-31, finding 1.2. A stick is put in; the working copy ends its line and brings out; the
+        stick is pulled while that goes on, and the copy's last record says "failed" beside the word that a stick ended it.
+        The face had not seen the stick (it looks every two seconds). Until version 1.0 the first asking passed this over
+        as "gone without a word", and the second, half a minute later, counted it as a start that failed. (Here the copy is
+        told to end with that word; the face lives well past both askings.)"""
+        self.a_car("qml ready", f"will 3 {AREA}", "did", "qml drawn", "ticks 30 60")    # the face lives about two seconds
+        self.proven()
+        self.unit.stick(unit=False)
+        self.unit.line("arrives 4")            # the working copy sees it within half a second; the face would at its fourth look, six seconds on
+        code, log, _ = self.unit.start(*FAST, "--home-longest-ms", "20000", "--home-end-failed", "--home-again-ms", "300")
+        self.assertEqual(code, 0, log)
+        self.assertIn("copy: home: a stick with a folder RIDGE has been there at 3 looks in a row: this work ends here", log)
+        self.assertIn("(for the tests) the last word of this work is that it failed", log)
+        self.assertIn("home: the working copy has ended in order", log)
+        self.assertNotIn("gone without a word of its own", log)
+        self.assertNotIn("counted as a start that failed", log)
+        self.assertEqual(self.newest("home")["failed"], 0)
+
+    def test_without_the_word_that_a_stick_ended_it_the_same_record_is_counted(self):
+        """The other half: a working copy whose own record says that it ended and failed, with no stick in it, is counted, at
+        the first asking."""
+        self.a_car("qml ready", f"will 3 {AREA}", "did", "qml drawn", "ticks 30 60")
+        self.proven()
+        code, log, _ = self.unit.start(*FAST, "--home-longest-ms", "400", "--home-end-failed", "--home-again-ms", "300")
+        self.assertEqual(code, 0, log)
+        self.assertIn("(for the tests) the last word of this work is that it failed", log)
+        self.assertIn("counted as a start that failed, 1 in a row", log)
+        self.assertNotIn("gone without a word of its own", log)
+
+    def test_a_start_on_its_way_out_judges_a_copy_that_went_long_enough_ago_and_that_no_look_has_judged(self):
+        """The seventh reader of 2026-12-31, doubt 2.4: this half of the rule was kept by reading alone, since a start on its
+        way out waited five whole seconds where a look takes the tests' shorter time. The copy says its last word and goes;
+        one look misses its mark; then nothing looks for longer than the time a gone copy is given, and the car ends the
+        face. On its way out the start counts the word, once."""
+        self.a_car("qml ready", f"will 3 {AREA}", "did", "qml drawn", "ticks 9 60", "wait 900")
+        self.proven()
+        code, log, _ = self.unit.start(*FAST, "--home-fault-look", "14", "--home-again-ms", "400", "--home-longest-ms", "4000")
+        self.assertEqual(code, 0, log)
+        self.assertIn("copy: home: (for the tests) a fault on purpose at look 14", log)
+        self.assertEqual(log.count("counted as a start that failed, 1 in a row"), 1, log)
+        self.assertLess(log.index("the face has ended"), log.index("counted as a start that failed, 1 in a row"))   # on the way out, not at a look
+        self.assertEqual(log.count(": a working copy is started"), 1, log)              # and a start on its way out starts nothing
+        left = self.newest("home")
+        self.assertEqual((left["failed"], left["gone"]), (1, 1))
+
+    def test_a_start_on_its_way_out_says_nothing_of_a_copy_that_went_without_a_word(self):
+        """The same branch for a copy that left no word: a start that is leaving counts nothing and says nothing (the unit may be
+        going down, taking its programs one after another), however long the copy has been gone."""
+        self.a_car("qml ready", f"will 3 {AREA}", "did", "qml drawn", "ticks 9 60", "wait 900")
+        self.proven()
+        code, log, _ = self.unit.start(*FAST, "--home-fault-look", "14", "--home-fault-silent", "--home-again-ms", "400", "--home-longest-ms", "4000")
+        self.assertEqual(code, 0, log)
+        self.assertIn("copy: home: (for the tests) a fault on purpose at look 14", log)
+        self.assertNotIn("counted as a start that failed", log)
+        self.assertNotIn("gone without a word of its own", log)                         # that line is a look's, and no look judged it
+        self.assertEqual(self.newest("home")["failed"], 0)
+
+    def test_the_working_copy_writes_a_line_for_each_risky_moment_and_one_when_it_is_lived_through(self):
+        """From version 1.0 (the seventh reader of 2026-12-31, seen on the way): until then a car's logs could not show how near a
+        drive came to a count."""
+        self.a_car()
+        self.proven()
+        log = self.start("--home-longest-ms", "2500")                                    # (the risky minute is six looks here)
+        self.assertEqual(log.count("copy: home: the start of this work is a risky moment: the record of starts says so"), 1)
+        self.assertEqual(len(re.findall(r"copy: home: the risky moment that began \d+ s ago is lived through: the record of starts says so", log)), 1)
+        self.assertLess(log.index("the start of this work is a risky moment"), log.index("is lived through: the record of starts says so"))
 
     def test_a_working_copy_that_never_came_is_counted(self):
         """The system says yes to the start, and no copy ever shows its mark: counted, when it has been so for as long as lies
@@ -686,7 +811,7 @@ class TheSettings(Home):
         self.assertIn("NOTHING IS WRITTEN, and the second screen is left alone", log)
         shown = self.pictures(log)
         self.assertEqual((shown[-1]["says"], shown[-1]["sdown"]), (SAYS["unknown car"], 0), [(p["says"], p["sdown"]) for p in shown])
-        self.assertIn("stand-in: qt: tile texts [Ridge kjenner ikke bilen]", log)
+        self.assertIn("stand-in: qt: tile texts [Ridge does not know this car] [Nothing has been changed]", log)
 
     def test_a_switch_turned_while_the_settings_cannot_be_read_writes_nothing(self):
         """The third reader of 2026-12-31, finding 3a: settings that are there and cannot be read at the moment of a turn must not
@@ -729,6 +854,61 @@ class TheStick(Home):
         brought = "".join(p.read_text(encoding="utf-8", errors="replace") for p in (stick / "RIDGE" / "out").rglob("files.tsv"))
         self.assertIn("home: ended (a stick with a folder RIDGE is in the car)", brought + lists)
 
+    def test_a_stick_that_says_nothing_gets_the_logs_and_no_report_of_the_unit(self):
+        """From version 1.0: the stick the install guide tells an owner to make, a folder RIDGE and nothing in it. Put in
+        during a drive it gets what the unit holds, and left in over the next start it gets nothing more: no report of the
+        unit and none of its lists, which hold the car's own identity (src/jobs.c, job_unit_wanted_by_stick)."""
+        self.a_car()
+        self.proven()
+        stick = self.unit.stick(unit=False)
+        self.unit.line("arrives 4")
+        log = self.start("--home-longest-ms", "20000")
+        self.assertIn("a stick with a folder RIDGE is in the car: what the unit holds is brought out to it", log)
+        names = {p.name for p in (stick / "RIDGE" / "out").rglob("*") if p.is_file()}
+        self.assertIn("held.tsv", names)
+        self.assertIn("at-home.txt", names)
+        identity = {"report.txt", "registry.txt", "tree.txt", "windows.txt"}
+        self.assertEqual(names & identity, set())
+        # The stick is left in, and the car starts the program again: the stick rules, and asks for nothing.
+        self.unit.lines = [line for line in self.unit.lines if not line.startswith("arrives")]
+        code, log, _ = self.unit.start(*FAST)
+        self.assertEqual(code, 0, log)
+        self.assertNotIn("the program is at home", log)
+        self.assertIn("the stick has neither RIDGE\\auto.txt nor RIDGE\\unit.txt: it asks for nothing but what the unit held for it", log)
+        self.assertNotIn("job: report", log)
+        self.assertEqual({p.name for p in (stick / "RIDGE" / "out").rglob("*") if p.is_file()} & identity, set())
+
+    def test_a_stick_that_says_nothing_put_in_with_the_car_off_gets_what_the_unit_holds_at_the_next_start(self):
+        """The way the install guide's reader goes with a program that rests or has both switches off: the stick is put in
+        with nothing running, and the next start finds it (the eighth reader of 2026-12-31, doubt 2.8: until this test the
+        early end after a bringing out was kept by reading). The unit holds the folder of a start without a stick; the start
+        with the stick brings it out, leaves its two words beside the list of what it brought, and writes no report."""
+        self.a_car()
+        self.proven()
+        self.settings(0, 0)                                                             # both switches off: no working copy is ever started
+        log = self.start()
+        self.assertNotIn("a working copy is started", log)
+        held = [p for p in (self.data / "hold").rglob("*") if p.is_file()]
+        self.assertTrue(any(p.name == "at-home.txt" for p in held), held)
+        stick = self.unit.stick(unit=False)
+        code, log, _ = self.unit.start(*FAST)
+        self.assertEqual(code, 0, log)
+        self.assertNotIn("the program is at home", log)
+        self.assertIn("are held in the unit from an earlier piece of work: they are brought out before this one begins", log)
+        self.assertIn("the stick has neither RIDGE\\auto.txt nor RIDGE\\unit.txt: it asks for nothing but what the unit held for it", log)
+        on_stick = [p for p in (stick / "RIDGE" / "out").rglob("*") if p.is_file()]
+        names = {p.name for p in on_stick}
+        self.assertTrue({"held.tsv", "at-home.txt", "work.txt", "ended.txt"} <= names, names)
+        self.assertEqual(names & {"report.txt", "registry.txt", "tree.txt", "windows.txt"}, set())
+        brought = [p.parent for p in on_stick if p.name == "held.tsv"]
+        self.assertEqual(len(brought), 1)
+        self.assertEqual((brought[0] / "ended.txt").read_bytes(), b"done\r\n")          # the two words lie beside the list of what was brought
+        self.assertTrue((brought[0] / "work.txt").is_file())
+        self.assertEqual([p for p in (self.data / "hold").rglob("*") if p.is_file()], [])   # and the unit holds nothing of it any more
+        # A start after it with the same stick has nothing to do.
+        code, log, _ = self.unit.start(*FAST)
+        self.assertIn("the work is done and on this stick: nothing is started", log)
+
     def test_no_plan_of_a_sticks_can_hold_the_line_that_is_built_in(self):
         self.a_car()
         self.unit.file("\\SD\\PartNumber\\PartNumber3.bin", bytes(range(256)))
@@ -769,6 +949,225 @@ class TheLogs(Home):
         self.assertNotIn("20260101-000000", left)                                       # the oldest went first
         self.assertIn("20260101-000023", left)
         self.assertLessEqual(len([name for name in left if (hold / name / "at-home.txt").exists()]), 22)   # twenty kept, and this start's two
+
+
+class TheLineForThePage(Home):
+    """The page is handed one line of text whenever something changes (src/face.c, refresh)."""
+
+    def test_a_tick_that_comes_from_inside_the_handing_of_a_line_hands_none_and_the_look_after_it_does(self):
+        """The reader of the page, 2026-12-31, in Qt 5.1's own source: a Timer that is due runs its handler at the moment
+        another Timer or a fade is started. The page starts both in its handler for a new line when the tile is shown at a
+        new place, so its tick can come from inside the handing of that line. The look of that tick then handed its own
+        line inside the first; the car's Qt refused it ("Binding loop detected for property d", once in six starts in
+        tests T-0020 and T-0023), the program took it for handed, and the page stood one line behind. Here the made-up
+        Qt does as the car's: the tick comes from inside the line that says the tile is shown, late enough for that
+        tick's look to find the face whole, which changes the line (the large view is offered from then)."""
+        # (Its own times: the face is called whole at the first word of the page that comes 400 ms or more after the loop
+        # began, and the first such word here is the tick from inside, 600 ms after "ready". With the tests' 50 ms a stall
+        # before "ready" moved that moment to "ready" itself, and the look from inside then changed nothing: the ninth
+        # reader of 2026-12-31, doubt 5a.)
+        self.a_car("qml ready", "wait 600", "tick-inside", f"will 3 {AREA}", "did", "qml drawn", "ticks 6 60")
+        self.proven()
+        log = self.start("--healthy-ms", "400")
+        self.assertIn("qt: the QML's tick comes from inside the taking of that line", log)
+        self.assertNotIn("REFUSED", log)                                                 # no line was handed inside another
+        self.assertNotIn("Binding loop", log)
+        self.assertEqual(log.count("face: a look came from inside the handing of a line: its line waits for the next look"), 1)
+        self.assertNotIn("face: a line is handed to the picture while another is still being handed", log)
+        inside = log.index("qt: the QML's tick comes from inside the taking of that line")
+        whole = re.search(r"face: up for \d+ s with the QML answering", log).start()
+        self.assertLess(inside, whole)                                                   # the tick's look did find the face whole,
+        shown = self.pictures(log)
+        self.assertEqual(shown[-1]["large"], 1)                                          # and the line that says so reached the page afterwards
+        before = [picture for picture in self.pictures(log[:whole]) if picture.get("shown") == 1]
+        self.assertEqual([picture["large"] for picture in before], [0])                  # the one line that was being handed, and no other inside it
+
+
+class TheWordsOfACopy(Home):
+    """The program starts its working copy with its own words and a few of its own in front (src/app.c, start_second_copy)."""
+
+    def test_words_far_longer_than_a_cars_still_reach_the_working_copy_whole(self):
+        """Until version 1.0 there was room for 300 letters, and the rest was dropped without a line: the tests of this very
+        file failed in a folder with a long name, and nothing said why (the journal of 2026-12-31, point 64). Here the
+        program is handed 600 letters more than it needs, behind the car's own five words, where nothing is read."""
+        self.a_car()
+        self.proven()
+        code, log, _ = self.unit.run("--stay-ms", "200", *FAST, "--home-longest-ms", "1700", *self.unit.AS_THE_CAR_STARTS_IT, "x" * 600)
+        self.assertEqual(code, 0, log)
+        self.assertNotIn("do not fit", log)
+        self.assertIn("this is the working copy of a program without a stick", log)
+        self.assertIn("copy: home: no stick is in the car", log)
+        longest = re.search(r"leaving home: the work is in state \d+ after (\d+) s", log)
+        self.assertIsNotNone(longest, log[-1500:])
+        self.assertGreaterEqual(int(longest.group(1)), 1)                               # its longest time was read whole: 1700 ms, not 170 or 17
+
+    def test_words_that_do_not_fit_start_no_copy_and_the_log_says_so(self):
+        self.a_car()
+        self.proven()
+        code, log, _ = self.unit.run("--stay-ms", "200", *FAST, *self.unit.AS_THE_CAR_STARTS_IT, "x" * 1200)
+        self.assertEqual(code, 0, log)
+        self.assertRegex(log, r"the words for a copy of this program do not fit \(\d+ letters and \d+, and room for 1039\): no copy is started")
+        self.assertNotIn("this is the working copy of a program without a stick", log)
+        self.assertNotIn("VIOLATION", log)
+        self.assertFalse((self.data / "status.txt").exists())                           # no working copy ran, with words cut or otherwise
+
+
+class TheLanguage(Home):
+    """From version 1.0 the page and the tile speak the language the driver chose on the page, kept in a record of its own
+    (docs/plans/2026-12-31-version-1.0-design.md, section 5). The made-up car says the page's words."""
+
+    CHOOSES = ("qml ready", f"will 3 {AREA}", "did", "qml drawn", "ticks 4 60")
+
+    def test_a_program_that_was_told_nothing_speaks_english_and_writes_nothing(self):
+        self.a_car()
+        self.proven()
+        log = self.start()
+        self.assertIn("face: no language was chosen: the program speaks en", log)
+        self.assertEqual({picture["slang"] for picture in self.pictures(log) if picture.get("home")}, {"en"})
+        self.assertIn("stand-in: qt: tile texts [Connect your phone] [CarPlay opens at full height]", log)
+        self.assertIsNone(self.chosen())
+        self.assertFalse((self.data / "language.txt").exists() or (self.data / "language.2.txt").exists())
+
+    def test_the_drivers_choice_is_read_at_the_start_and_the_tile_speaks_it_too(self):
+        self.a_car()
+        self.proven()
+        self.language("nb")
+        log = self.start()
+        self.assertIn("face: the language is the driver's choice: nb", log)
+        self.assertEqual({picture["slang"] for picture in self.pictures(log) if picture.get("home")}, {"nb"})
+        self.assertIn("stand-in: qt: tile texts [Koble til telefonen] [CarPlay åpnes i full høyde]", log)
+        self.assertNotIn("tile texts [Connect your phone]", log)                         # not for a moment in another language
+        self.assertEqual(log.count("face: the language is"), 1)                          # asked once: only this face writes it
+
+    def test_a_language_chosen_on_the_page_holds_at_once_and_is_written_down(self):
+        self.a_car(*self.CHOOSES, "qml langde", "ticks 6 60")
+        self.proven()
+        log = self.start()
+        self.assertIn("face: the driver chose the language de", log)
+        self.assertEqual(self.chosen(), "de")
+        shown = [picture["slang"] for picture in self.pictures(log) if picture.get("home")]
+        self.assertEqual((shown[0], shown[-1]), ("en", "de"))
+        self.assertEqual(sorted(set(shown)), ["de", "en"])
+        self.assertLess(log.index("tile texts [Connect your phone]"), log.index("face: the driver chose the language de"))
+        self.assertLess(log.index("face: the driver chose the language de"), log.index("tile texts [Telefon anschließen] [CarPlay öffnet sich in voller Höhe]"))
+        # The settings are another record, and a choice of language writes nothing into them.
+        self.assertFalse((self.data / "settings.txt").exists() or (self.data / "settings.2.txt").exists())
+        # And the start after it speaks what was chosen, from its first line on.
+        log = self.start()
+        self.assertIn("face: the language is the driver's choice: de", log)
+        self.assertEqual({picture["slang"] for picture in self.pictures(log) if picture.get("home")}, {"de"})
+
+    def test_one_choice_after_another_leaves_the_last(self):
+        self.a_car(*self.CHOOSES, "qml langfi", "ticks 2 40", "qml langsv", "ticks 2 40", "qml langnb", "ticks 4 60")
+        self.proven()
+        log = self.start()
+        for letters in ("fi", "sv", "nb"):
+            self.assertIn(f"face: the driver chose the language {letters}", log)
+        self.assertEqual(self.chosen(), "nb")
+        self.assertEqual(self.pictures(log)[-1]["slang"], "nb")
+        self.assertTrue((self.data / "language.txt").is_file() and (self.data / "language.2.txt").is_file())   # written in turn, each whole
+
+    def test_the_language_that_holds_chosen_again_writes_nothing(self):
+        self.a_car(*self.CHOOSES, "qml langen", "ticks 4 60")
+        self.proven()
+        log = self.start()
+        self.assertNotIn("face: the driver chose", log)
+        self.assertIsNone(self.chosen())
+
+    def test_a_word_that_names_no_language_changes_nothing(self):
+        """Two small letters that name a language the program carries, and nothing else: no other word reaches the record."""
+        self.a_car(*self.CHOOSES, "qml langxx", "ticks 2 40", "qml lang", "ticks 2 40", "qml langd", "ticks 2 40", "qml langdeu", "ticks 4 60")
+        self.proven()
+        self.language("nb")
+        log = self.start()
+        self.assertEqual(log.count("face: the page names a language this program does not carry: nothing is changed"), 4)
+        self.assertNotIn("face: the driver chose", log)
+        self.assertEqual(self.chosen(), "nb")
+        self.assertEqual({picture["slang"] for picture in self.pictures(log) if picture.get("home")}, {"nb"})
+
+    def test_a_record_that_names_a_language_the_program_does_not_carry_is_english(self):
+        self.a_car()
+        self.proven()
+        self.language("xx")
+        log = self.start()
+        self.assertIn("face: the record names the language xx, which this program does not carry: it speaks en", log)
+        self.assertEqual({picture["slang"] for picture in self.pictures(log) if picture.get("home")}, {"en"})
+        self.assertEqual(self.chosen(), "xx")                                            # and it is left as it is until the driver chooses
+
+    def test_a_record_that_is_no_record_is_english(self):
+        self.a_car()
+        self.proven()
+        self.data.mkdir(parents=True, exist_ok=True)
+        # A whole record that names no language: two letters that are not both small letters, or three.
+        for content in (language_record("n1"), language_record("nbx"), language_record("NB")):
+            (self.data / "language.txt").write_bytes(content)
+            log = self.start()
+            self.assertIn("face: no language was chosen: the program speaks en", log, content)
+            self.assertEqual({picture["slang"] for picture in self.pictures(log) if picture.get("home")}, {"en"}, content)
+        # A file that is there and is no whole record (no head, a checksum that does not hold, no last line): the log says
+        # that, and not that nothing was chosen (the eighth reader of 2026-12-31, doubt 2.6).
+        for content in (b"lang nb\n", language_record("nb")[:-3] + b"00\n", b"ridge language 1\ncount 1\nlang nb\n"):
+            (self.data / "language.txt").write_bytes(content)
+            log = self.start()
+            self.assertIn("face: the record of the language is there and cannot be read now: this face speaks en", log, content)
+            self.assertNotIn("no language was chosen", log, content)
+            self.assertEqual({picture["slang"] for picture in self.pictures(log) if picture.get("home")}, {"en"}, content)
+
+    def test_a_choice_over_files_that_were_cut_short_is_written_and_is_the_newest_at_the_next_start(self):
+        """The same doubt, its other half. A choice made while the record is there and cannot be read took the lowest count,
+        and an older choice in the other file would have been the newest again. It is written twice now, and the second
+        writing leaves it the newest. And files that were cut short for good do not keep a choice from being kept."""
+        self.a_car(*self.CHOOSES, "qml langde", "ticks 6 60")
+        self.proven()
+        self.data.mkdir(parents=True, exist_ok=True)
+        (self.data / "language.txt").write_bytes(language_record("sv", count=9)[:-4])   # the newest, cut short in its last line
+        (self.data / "language.2.txt").write_bytes(b"ridge language 1\ncount 8\nlang f")   # and the one before it, cut short too
+        log = self.start()
+        self.assertIn("face: the record of the language is there and cannot be read now: this face speaks en", log)
+        self.assertIn("face: the driver chose the language de", log)
+        self.assertEqual(self.chosen(), "de")
+        for name in ("language.txt", "language.2.txt"):                                 # both are whole records of the choice now
+            self.assertIn("lang de\n", (self.data / name).read_text(), name)
+        log = self.start()
+        self.assertIn("face: the language is the driver's choice: de", log)
+
+    def test_a_choice_that_cannot_be_written_holds_while_the_face_lives(self):
+        """(The two files are made folders here, as for the settings.)"""
+        self.a_car(*self.CHOOSES, "qml langit", "ticks 6 60")
+        self.proven()
+        for name in ("language.txt", "language.2.txt"):
+            (self.data / name).mkdir(parents=True)
+        log = self.start()
+        self.assertIn("face: the record of the language is there and cannot be read now: this face speaks en", log)
+        self.assertIn("face: the driver chose the language it, and it could not be written: it holds until this face ends", log)
+        self.assertEqual(self.pictures(log)[-1]["slang"], "it")
+        self.assertIn("tile texts [Collega il telefono]", log)
+
+    def test_a_switch_that_is_turned_leaves_the_language_alone_and_the_settings_hold_no_language(self):
+        self.a_car(*self.CHOOSES, "qml mapoff", "ticks 6 60")
+        self.proven()
+        self.language("sv")
+        before = (self.data / "language.txt").read_bytes()
+        log = self.start()
+        self.assertIn("home: the driver has switched the map in the driver display off", log)
+        self.assertEqual((self.data / "language.txt").read_bytes(), before)
+        self.assertFalse((self.data / "language.2.txt").exists())
+        for name in ("settings.txt", "settings.2.txt"):
+            if (self.data / name).exists():
+                self.assertNotIn("lang", (self.data / name).read_text())
+        self.assertEqual(self.pictures(log)[-1]["slang"], "sv")
+
+    def test_every_language_the_page_can_choose_is_one_the_program_carries(self):
+        """The list of the page (Texts.js) and the table of the program (texts.h) are made from the same files."""
+        sys.path.insert(0, str(HERE.parent))
+        import texts
+        made = (support.STANDIN.parent / "texts.h").read_text(encoding="utf-8")
+        carried = re.search(r"lang_ids\[LANG_COUNT\] = \{([^}]*)\}", made).group(1).replace('"', "").replace(" ", "").split(",")
+        self.assertEqual(carried, [language.id for language in texts.languages()])
+        self.assertEqual(carried[0], "en")
+        self.assertEqual(int(re.search(r"#define LANG_COUNT (\d+)", made).group(1)), len(carried))
+        page = (support.STANDIN.parent / "Texts.js").read_text(encoding="ascii")
+        self.assertEqual(re.findall(r'\{"id": "([a-z]{2})"', page), carried)
 
 
 if __name__ == "__main__":

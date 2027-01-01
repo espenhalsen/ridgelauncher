@@ -34,7 +34,6 @@ owner's to approve each time (working rule 3). --write does it.
 """
 from __future__ import annotations
 
-import json
 import mmap
 import re
 import sys
@@ -109,13 +108,8 @@ def gracenote_packages(where: Path) -> list:
 
 
 def ridge_version(part_number: str) -> str:
-    """The next version of our own series, RA to RZ, that the ledger does not hold for this part."""
-    ledger = json.loads(package.LEDGER.read_text(encoding="utf-8"))
-    used = {entry["version"] for entry in ledger.get("parts", {}).get(part_number, [])}
-    for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
-        if "R" + letter not in used:
-            return "R" + letter
-    sys.exit(f"all versions RA to RZ are used for part {part_number}; clean up packages/ledger.json")
+    """The next version of our own series that the ledger does not hold for this part (app/package.py says which series)."""
+    return package.next_version(part_number)
 
 
 def main(argv: list[str]) -> int:

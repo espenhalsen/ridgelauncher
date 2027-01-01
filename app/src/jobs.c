@@ -89,6 +89,18 @@ int job_wanted_by_stick(void)
     return path_exists(path);
 }
 
+/* The stick holds RIDGE\unit.txt: the report of the unit and its lists are asked for in so many words (from version 1.0).
+ * They hold the car's own identity: the registry and the tree of files of our own car have its VIN in them, and the tree
+ * the phone's address as well. Until version 1.0 every stick with the folder RIDGE and no word for the copy got them, and
+ * the install guide tells strangers to make exactly such a stick, to get the logs of their drives and send them on. */
+int job_unit_wanted_by_stick(void)
+{
+    wch path[PATH_CAP];
+    if (!path_stick[0]) return 0;
+    path_join(path, PATH_CAP, path_stick, L"RIDGE\\unit.txt");
+    return path_exists(path);
+}
+
 static i32 log_part = 1; /* how many files the log has had in the folder this run writes in */
 
 /* The log lets go of its file at the first line that does not go through, and keeps what follows

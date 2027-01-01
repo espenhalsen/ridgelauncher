@@ -2513,6 +2513,10 @@ static void copy_home(void)
      * after the record was last written, and a unit that went down within its first minute would not have been counted. */
     risk_owed = !home_risk(); /* (one that could not be written now is written at a look that follows) */
     if (risk_owed) risk_tried = risk_at;
+    /* (One line for each risky moment and one when it is lived through, from version 1.0: until then a car's logs could not
+     * show how near a drive came to a count, only the next start's line did: the seventh reader of 2026-12-31.) */
+    log_line(risk_owed ? "copy: home: the start of this work is a risky moment, and the record of starts could not be written now: asked again"
+                       : "copy: home: the start of this work is a risky moment: the record of starts says so");
     /* The second keeper says every five seconds how its stream stands (150 kB an hour in the logs of test T-0022, each line
      * pushed down to the unit's own storage). In a car that is only driven, a line a minute tells as much. */
     if (!wait_step_ms) second_times.report = 60000u;
@@ -2562,6 +2566,16 @@ static void copy_home(void)
                 session_heard = phone.session ? phone.session : 1;
             }
             if (heard_at && (i32)(now - heard_at) < (i32)HOME_HEARD_MS) session = session_heard;
+            /* A phone that the car told its own size before the keeper of the full height was ready is one the page asks the
+             * driver to take out and put in again (face.c, SAYS_CABLE: the same four things are asked there). When it is taken
+             * out its link ends within seconds of the second keeper's telling, and that is the driver doing as asked: the second
+             * keeper is told at every such look, so that it does not count the phone against the second screen (test T-0023,
+             * 13:37:55: counted once. Two drives in a row that begin with the phone in the cable would have switched the map
+             * off by this program's own hand). Not where that keeper has stood down: it tells every phone the car's own
+             * size from then on, to the end of this work, and taking the phone out helps nothing; the excuse would hold
+             * for every phone (the eighth reader of 2026-12-31, defect 1.2). */
+            if (set.full && fresh && session_heard >= 2 && phone.told_height > 0 && phone.told_height <= 480 && !phone.stood_down && second_running())
+                second_asked_out();
             /* The keeper of the full height. */
             if (set.full && !phone_running() && (!full_tried || now - full_tried >= try_again)) {
                 full_tried = now ? now : 1;
@@ -2703,6 +2717,11 @@ static void copy_home(void)
             if ((session_before <= 1 && session >= 2) || (!stream_before && second.stream) || (phone2_away >= 3 && second.phone)) {
                 risk_owed = 1;
                 risk_at = now ? now : 1;
+                /* (The words keep clear of the one word that is the name of a function this program must not have: a test
+                 * counts how often it stands in the program, and the whole check of 2026-12-31 found it here.) */
+                log_line("copy: home: a risky moment begins: %s", session_before <= 1 && session >= 2 ? "a phone is coming"
+                                                                 : !stream_before && second.stream ? "the phone's second stream appears"
+                                                                                                    : "a phone link appears");
             }
             session_before = session;
             stream_before = second.stream;
@@ -2713,12 +2732,23 @@ static void copy_home(void)
             /* Said at once; where the record cannot be read or written then, asked again every half minute until it says so,
              * and "lived through" the same (the fourth reader of 2026-12-31, finding 5: not at every look). */
             if (risk_owed && (!risk_tried || (i32)(now - risk_tried) >= (i32)try_again)) {
+                int late = risk_tried != 0;
                 risk_tried = now ? now : 1;
-                if (home_risk()) risk_owed = 0, risk_tried = 0;
+                if (home_risk()) {
+                    if (late) log_line("copy: home: the risky moment that began %u s ago stands in the record of starts now", (now - risk_at) / 1000);
+                    risk_owed = 0, risk_tried = 0;
+                } else if (!late) {
+                    /* (The count goes by the record, and the lines are there to show how near a drive came to a count:
+                     * the eighth reader of 2026-12-31, doubt 2.7.) */
+                    log_line("copy: home: the record of starts could not be written at this risky moment: asked again every %u s", try_again / 1000);
+                }
             }
             if (risk_at && !risk_owed && (i32)(now - risk_at) >= (i32)risk_ms && (!safe_tried || (i32)(now - safe_tried) >= (i32)try_again)) {
                 safe_tried = now ? now : 1;
-                if (home_safe()) risk_at = 0, safe_tried = 0;
+                if (home_safe()) {
+                    log_line("copy: home: the risky moment that began %u s ago is lived through: the record of starts says so", (now - risk_at) / 1000);
+                    risk_at = 0, safe_tried = 0;
+                }
             }
             /* The stick. */
             if (looks % HOME_STICK_EVERY == 0 || stick_seen) {
@@ -2742,7 +2772,8 @@ static void copy_home(void)
     /* An end in order, with the unit up: a risky moment that was still open is lived through. (Left open, it stood so until
      * the unit went down, and the start after that counted a failed start that never was: the same as finding D1 of the
      * second reader of 2026-12-31, on this copy's side.) */
-    if (risk_at && !risk_owed) home_safe();
+    if (risk_at && !risk_owed && home_safe())
+        log_line("copy: home: this work ends in order with the unit up: the risky moment that was still open is lived through");
     writer_put(&list, "there\t\t\t\thome: ended%s\r\n", by_stick ? " (a stick with a folder RIDGE is in the car)" : job_should_stop() ? " (asked to stop)" : "");
     list_sync();
 #else

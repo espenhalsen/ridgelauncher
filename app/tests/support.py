@@ -163,13 +163,18 @@ class Unit:
         self.line(f'rom "{path}" {size:x}')
 
     def stick(self, name: str = "UH10", auto: bool = False, plan: str | None = None,
-              total: int | None = None, free: int | None = None, again: int | None = None) -> Path:
+              total: int | None = None, free: int | None = None, again: int | None = None, unit: bool = True) -> Path:
+        """A stick with the folder RIDGE. unit: it asks for the report of the unit and its lists in so many words (from
+        version 1.0 a stick that says nothing gets nothing but what the unit holds for it; with unit=False the stick is
+        such a one)."""
         self.stick_path = "\\" + name
         marker = self.dir(self.stick_path + "\\RIDGE")
         if again is not None:                      # how many pieces of work this stick allows; one without it
             (marker / "again.txt").write_text(f"{again}\r\n")
         if auto:
             (marker / "auto.txt").write_text("")
+        elif unit:
+            (marker / "unit.txt").write_text("")
         if plan is not None:
             (marker / "plan.txt").write_text(plan, encoding="utf-8")
         self.line(f'stick "{self.stick_path}"')

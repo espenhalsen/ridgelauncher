@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<title>Språkvelger i Ridge 1.0.0</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
+pre{margin:0}
+</style>
+</helmet>
+<div style="width: 2000px; height: 1280px; box-sizing: border-box; padding: 32px; display: flex; flex-direction: column; gap: 24px; background: #020617; color: #f8fafc; font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif">
+
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<p style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Ridge 1.0.0 · Språkvelger</p>
+<p style="margin: 0; font-size: 20px; line-height: 28px; color: #cbd5e1">Trykk på flagget nederst til venstre på Ridge-siden. Listen åpner oppover med ti språk, og alle tekstene bytter språk med en gang.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid #64748b">
+<sc-for list="{{ states }}" as="st" hint-placeholder-count="4">
+<button onClick="{{ st.go }}" aria-pressed="{{ st.pressed }}" style="min-height: 72px; min-width: 200px; padding: 0 20px; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{ st.ink }}; background: {{ st.bg }}; border: 0; border-left: 1px solid {{ st.rule }}">{{ st.name }}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; gap: 32px; align-items: flex-start">
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<p style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Ridge-siden i bilens store flis, 748 × 576</p>
+
+<div style="position: relative; width: 748px; height: 576px; box-sizing: border-box; background: #0f172a; border: 1px solid #64748b">
+
+<div style="position: absolute; left: 32px; top: 24px; width: 96px; height: 96px">
+<svg viewBox="0 0 216 216" width="96" height="96" aria-hidden="true"><path fill="#f8fafc" fill-rule="evenodd" d="M85 0H131V85H216V131H173V173H131V216H85V131H0V85H43V43H85ZM88 88V128H128V88Z"></path></svg>
+</div>
+<div style="position: absolute; left: 184px; top: 0; width: 540px; height: 88px; box-sizing: border-box; display: flex; align-items: center; border-bottom: 1px dashed #334155; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #475569">Bilens egne to linjer</div>
+
+<div style="position: absolute; left: 184px; top: 112px; width: 540px; height: 440px; display: flex; flex-direction: column; gap: 16px">
+<p style="margin: 0; display: flex; align-items: center; gap: 12px; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{ main.labelInk }}"><span style="width: 16px; height: 16px; box-sizing: border-box; background: {{ main.markBg }}; border: 2px solid {{ main.markEdge }}"></span>{{ main.label }}</p>
+<p style="margin: 0; font-size: 40px; line-height: 44px; font-weight: 700; letter-spacing: -0.01em">{{ main.title }}</p>
+<p style="margin: 0; font-size: 24px; line-height: 32px; color: #cbd5e1">{{ main.text }}</p>
+<div style="flex: 1"></div>
+<div style="display: flex; gap: 8px">
+<button style="flex: 1; min-height: 72px; padding: 0 24px; font-size: 24px; line-height: 28px; font-weight: 700; color: #f8fafc; background: transparent; border: 2px solid #64748b">{{ main.settings }}</button>
+<button aria-hidden="{{ main.doHidden }}" style="flex: 1; display: {{ main.doShow }}; min-height: 72px; padding: 0 24px; font-size: 24px; line-height: 28px; font-weight: 700; color: #020617; background: #f8fafc; border: 2px solid #f8fafc">{{ main.doing }}</button>
+</div>
+</div>
+
+<button onClick="{{ closeList }}" tabindex="-1" aria-label="Lukk språklisten" style="position: absolute; left: 0; top: 0; width: 746px; height: 574px; padding: 0; background: transparent; border: 0; cursor: default; pointer-events: {{ list.pe }}"></button>
+
+<div aria-hidden="{{ list.hidden }}" style="position: absolute; left: 24px; bottom: 104px; box-sizing: border-box; display: grid; grid-template-columns: repeat(2, 248px); grid-template-rows: repeat(5, 72px); grid-auto-flow: column; background: #0f172a; border: 2px solid #64748b; opacity: {{ list.o }}; pointer-events: {{ list.pe }}; transition: opacity {{ t.screen }} cubic-bezier(0.25,0.46,0.45,0.94)">
+<button onClick="{{ en.pick }}" aria-pressed="{{ en.pressed }}" style="height: 72px; box-sizing: border-box; display: flex; align-items: center; gap: 16px; padding: 0 20px; text-align: left; font-size: 24px; line-height: 28px; font-weight: 700; color: {{ en.ink }}; background: {{ en.bg }}; border: 0; border-top: 1px solid transparent; border-left: 1px solid transparent">
+<span style="display: block; width: 48px; height: 32px; box-sizing: content-box; flex: none; border: 1px solid #64748b"><svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true" style="display: block"><clipPath id="flag-gb-pl0"><path d="M24,16 h24 v16 z v16 h-24 z h-24 v-16 z v-16 h24 z"></path></clipPath><rect x="0" y="0" width="48" height="32" fill="#012169"></rect><path d="M0,0 L48,32 M48,0 L0,32" stroke="#ffffff" stroke-width="6.4"></path><path d="M0,0 L48,32 M48,0 L0,32" clip-path="url(#flag-gb-pl0)" stroke="#c8102e" stroke-width="4.27"></path><path d="M24,0 v32 M0,16 h48" stroke="#ffffff" stroke-width="10"></path><path d="M24,0 v32 M0,16 h48" stroke="#c8102e" stroke-width="6"></path></svg></span>
+<span>English</span>
+</button>
+<button onClick="{{ da.pick }}" aria-pressed="{{ da.pressed }}" style="height: 72px; box-sizing: border-box; display: flex; align-items: center; gap: 16px; padding: 0 20px; text-align: left; font-size: 24px; line-height: 28px; font-weight: 700; color: {{ da.ink }}; background: {{ da.bg }}; border: 0; border-top: 1px solid #1e293b; border-left: 1px solid transparent">
+<span style="display: block; width: 48px; height: 32px; box-sizing: content-box; flex: none; border: 1px solid #64748b"><svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true" style="display: block"><rect x="0" y="0" width="48" height="32" fill="#c8102e"></rect><rect x="14" y="0" width="4" height="32" fill="#ffffff"></rect><rect x="0" y="14" width="48" height="4" fill="#ffffff"></rect></svg></span>
+<span>Dansk</span>
+</button>
+<button onClick="{{ de.pick }}" aria-pressed="{{ de.pressed }}" style="height: 72px; box-sizing: border-box; display: flex; align-items: center; gap: 16px; padding: 0 20px; text-align: left; font-size: 24px; line-height: 28px; font-weight: 700; color: {{ de.ink }}; background: {{ de.bg }}; border: 0; border-top: 1px solid #1e293b; border-left: 1px solid transparent">
+<span style="display: block; width: 48px; height: 32px; box-sizing: content-box; flex: none; border: 1px solid #64748b"><svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true" style="display: block"><rect x="0" y="0" width="48" height="32" fill="#000000"></rect><rect x="0" y="11" width="48" height="10" fill="#dd0000"></rect><rect x="0" y="21" width="48" height="11" fill="#ffcc00"></rect></svg></span>
+<span>Deutsch</span>
+</button>
+<button onClick="{{ es.pick }}" aria-pressed="{{ es.pressed }}" style="height: 72px; box-sizing: border-box; display: flex; align-items: center; gap: 16px; padding: 0 20px; text-align: left; font-size: 24px; line-height: 28px; font-weight: 700; color: {{ es.ink }}; background: {{ es.bg }}; border: 0; border-top: 1px solid #1e293b; border-left: 1px solid transparent">
+<span style="display: block; width: 48px; height: 32px; box-sizing: content-box; flex: none; border: 1px solid #64748b"><svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true" style="display: block"><rect x="0" y="0" width="48" height="32" fill="#aa151b"></rect><rect x="0" y="8" width="48" height="16" fill="#f1bf00"></rect></svg></span>
+<span>Español</span>
+</button>
+<button onClick="{{ fr.pick }}" aria-pressed="{{ fr.pressed }}" style="height: 72px; box-sizing: border-box; display: flex; align-items: center; gap: 16px; padding: 0 20px; text-align: left; font-size: 24px; line-height: 28px; font-weight: 700; color: {{ fr.ink }}; background: {{ fr.bg }}; border: 0; border-top: 1px solid #1e293b; border-left: 1px solid transparent">
+<span style="display: block; width: 48px; height: 32px; box-sizing: content-box; flex: none; border: 1px solid #64748b"><svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true" style="display: block"><rect x="0" y="0" width="48" height="32" fill="#0055a4"></rect><rect x="16" y="0" width="16" height="32" fill="#ffffff"></rect><rect x="32" y="0" width="16" height="32" fill="#ef4135"></rect></svg></span>
+<span>Français</span>
+</button>
+<button onClick="{{ it.pick }}" aria-pressed="{{ it.pressed }}" style="height: 72px; box-sizing: border-box; display: flex; align-items: center; gap: 16px; padding: 0 20px; text-align: left; font-size: 24px; line-height: 28px; font-weight: 700; color: {{ it.ink }}; background: {{ it.bg }}; border: 0; border-top: 1px solid transparent; border-left: 1px solid #1e293b">
+<span style="display: block; width: 48px; height: 32px; box-sizing: content-box; flex: none; border: 1px solid #64748b"><svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true" style="display: block"><rect x="0" y="0" width="48" height="32" fill="#009246"></rect><rect x="16" y="0" width="16" height="32" fill="#ffffff"></rect><rect x="32" y="0" width="16" height="32" fill="#ce2b37"></rect></svg></span>
+<span>Italiano</span>
+</button>
+<button onClick="{{ nl.pick }}" aria-pressed="{{ nl.pressed }}" style="height: 72px; box-sizing: border-box; display: flex; align-items: center; gap: 16px; padding: 0 20px; text-align: left; font-size: 24px; line-height: 28px; font-weight: 700; color: {{ nl.ink }}; background: {{ nl.bg }}; border: 0; border-top: 1px solid #1e293b; border-left: 1px solid #1e293b">
+<span style="display: block; width: 48px; height: 32px; box-sizing: content-box; flex: none; border: 1px solid #64748b"><svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true" style="display: block"><rect x="0" y="0" width="48" height="32" fill="#ae1c28"></rect><rect x="0" y="11" width="48" height="10" fill="#ffffff"></rect><rect x="0" y="21" width="48" height="11" fill="#21468b"></rect></svg></span>
+<span>Nederlands</span>
+</button>
+<button onClick="{{ no.pick }}" aria-pressed="{{ no.pressed }}" style="height: 72px; box-sizing: border-box; display: flex; align-items: center; gap: 16px; padding: 0 20px; text-align: left; font-size: 24px; line-height: 28px; font-weight: 700; color: {{ no.ink }}; background: {{ no.bg }}; border: 0; border-top: 1px solid #1e293b; border-left: 1px solid #1e293b">
+<span style="display: block; width: 48px; height: 32px; box-sizing: content-box; flex: none; border: 1px solid #64748b"><svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true" style="display: block"><rect x="0" y="0" width="48" height="32" fill="#ba0c2f"></rect><rect x="12" y="0" width="8" height="32" fill="#ffffff"></rect><rect x="0" y="12" width="48" height="8" fill="#ffffff"></rect><rect x="14" y="0" width="4" height="32" fill="#00205b"></rect><rect x="0" y="14" width="48" height="4" fill="#00205b"></rect></svg></span>
+<span>Norsk</span>
+</button>
+<button onClick="{{ fi.pick }}" aria-pressed="{{ fi.pressed }}" style="height: 72px; box-sizing: border-box; display: flex; align-items: center; gap: 16px; padding: 0 20px; text-align: left; font-size: 24px; line-height: 28px; font-weight: 700; color: {{ fi.ink }}; background: {{ fi.bg }}; border: 0; border-top: 1px solid #1e293b; border-left: 1px solid #1e293b">
+<span style="display: block; width: 48px; height: 32px; box-sizing: content-box; flex: none; border: 1px solid #64748b"><svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true" style="display: block"><rect x="0" y="0" width="48" height="32" fill="#ffffff"></rect><rect x="13" y="0" width="8" height="32" fill="#002f6c"></rect><rect x="0" y="12" width="48" height="8" fill="#002f6c"></rect></svg></span>
+<span>Suomi</span>
+</button>
+<button onClick="{{ sv.pick }}" aria-pressed="{{ sv.pressed }}" style="height: 72px; box-sizing: border-box; display: flex; align-items: center; gap: 16px; padding: 0 20px; text-align: left; font-size: 24px; line-height: 28px; font-weight: 700; color: {{ sv.ink }}; background: {{ sv.bg }}; border: 0; border-top: 1px solid #1e293b; border-left: 1px solid #1e293b">
+<span style="display: block; width: 48px; height: 32px; box-sizing: content-box; flex: none; border: 1px solid #64748b"><svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true" style="display: block"><rect x="0" y="0" width="48" height="32" fill="#006aa7"></rect><rect x="15" y="0" width="6" height="32" fill="#fecc02"></rect><rect x="0" y="13" width="48" height="6" fill="#fecc02"></rect></svg></span>
+<span>Svenska</span>
+</button>
+</div>
+
+<button onClick="{{ toggleList }}" aria-expanded="{{ list.expanded }}" aria-label="{{ main.langLabel }}" style="position: absolute; left: 24px; top: 480px; width: 112px; height: 72px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #f8fafc; background: {{ list.btnBg }}; border: 2px solid #64748b">
+<span style="display: {{ en.show }}"><span style="display: block; width: 48px; height: 32px; box-sizing: content-box; flex: none; border: 1px solid #64748b"><svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true" style="display: block"><clipPath id="flag-gb-pb10"><path d="M24,16 h24 v16 z v16 h-24 z h-24 v-16 z v-16 h24 z"></path></clipPath><rect x="0" y="0" width="48" height="32" fill="#012169"></rect><path d="M0,0 L48,32 M48,0 L0,32" stroke="#ffffff" stroke-width="6.4"></path><path d="M0,0 L48,32 M48,0 L0,32" clip-path="url(#flag-gb-pb10)" stroke="#c8102e" stroke-width="4.27"></path><path d="M24,0 v32 M0,16 h48" stroke="#ffffff" stroke-width="10"></path><path d="M24,0 v32 M0,16 h48" stroke="#c8102e" stroke-width="6"></path></svg></span></span>
+<span style="display: {{ da.show }}"><span style="display: block; width: 48px; height: 32px; box-sizing: content-box; flex: none; border: 1px solid #64748b"><svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true" style="display: block"><rect x="0" y="0" width="48" height="32" fill="#c8102e"></rect><rect x="14" y="0" width="4" height="32" fill="#ffffff"></rect><rect x="0" y="14" width="48" height="4" fill="#ffffff"></rect></svg></span></span>
+<span style="display: {{ de.show }}"><span style="display: block; width: 48px; height: 32px; box-sizing: content-box; flex: none; border: 1px solid #64748b"><svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true" style="display: block"><rect x="0" y="0" width="48" height="32" fill="#000000"></rect><rect x="0" y="11" width="48" height="10" fill="#dd0000"></rect><rect x="0" y="21" width="48" height="11" fill="#ffcc00"></rect></svg></span></span>
+<span style="display: {{ es.show }}"><span style="display: block; width: 48px; height: 32px; box-sizing: content-box; flex: none; border: 1px solid #64748b"><svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true" style="display: block"><rect x="0" y="0" width="48" height="32" fill="#aa151b"></rect><rect x="0" y="8" width="48" height="16" fill="#f1bf00"></rect></svg></span></span>
+<span style="display: {{ fr.show }}"><span style="display: block; width: 48px; height: 32px; box-sizing: content-box; flex: none; border: 1px solid #64748b"><svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true" style="display: block"><rect x="0" y="0" width="48" height="32" fill="#0055a4"></rect><rect x="16" y="0" width="16" height="32" fill="#ffffff"></rect><rect x="32" y="0" width="16" height="32" fill="#ef4135"></rect></svg></span></span>
+<span style="display: {{ it.show }}"><span style="display: block; width: 48px; height: 32px; box-sizing: content-box; flex: none; border: 1px solid #64748b"><svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true" style="display: block"><rect x="0" y="0" width="48" height="32" fill="#009246"></rect><rect x="16" y="0" width="16" height="32" fill="#ffffff"></rect><rect x="32" y="0" width="16" height="32" fill="#ce2b37"></rect></svg></span></span>
+<span style="display: {{ nl.show }}"><span style="display: block; width: 48px; height: 32px; box-sizing: content-box; flex: none; border: 1px solid #64748b"><svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true" style="display: block"><rect x="0" y="0" width="48" height="32" fill="#ae1c28"></rect><rect x="0" y="11" width="48" height="10" fill="#ffffff"></rect><rect x="0" y="21" width="48" height="11" fill="#21468b"></rect></svg></span></span>
+<span style="display: {{ no.show }}"><span style="display: block; width: 48px; height: 32px; box-sizing: content-box; flex: none; border: 1px solid #64748b"><svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true" style="display: block"><rect x="0" y="0" width="48" height="32" fill="#ba0c2f"></rect><rect x="12" y="0" width="8" height="32" fill="#ffffff"></rect><rect x="0" y="12" width="48" height="8" fill="#ffffff"></rect><rect x="14" y="0" width="4" height="32" fill="#00205b"></rect><rect x="0" y="14" width="48" height="4" fill="#00205b"></rect></svg></span></span>
+<span style="display: {{ fi.show }}"><span style="display: block; width: 48px; height: 32px; box-sizing: content-box; flex: none; border: 1px solid #64748b"><svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true" style="display: block"><rect x="0" y="0" width="48" height="32" fill="#ffffff"></rect><rect x="13" y="0" width="8" height="32" fill="#002f6c"></rect><rect x="0" y="12" width="48" height="8" fill="#002f6c"></rect></svg></span></span>
+<span style="display: {{ sv.show }}"><span style="display: block; width: 48px; height: 32px; box-sizing: content-box; flex: none; border: 1px solid #64748b"><svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true" style="display: block"><rect x="0" y="0" width="48" height="32" fill="#006aa7"></rect><rect x="15" y="0" width="6" height="32" fill="#fecc02"></rect><rect x="0" y="13" width="48" height="6" fill="#fecc02"></rect></svg></span></span>
+<span>{{ main.code }}</span>
+</button>
+
+</div>
+<p style="margin: 0; max-width: 748px; font-size: 20px; line-height: 28px; color: #94a3b8">Knappen står nederst i skinnen til venstre, på linje med «Innstillinger». Valgt språk vises snudd (lys flate, mørk tekst), slik designsystemet viser alt som er valgt. Et trykk utenfor listen lukker den.</p>
+</div>
+
+<div style="flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+
+<div style="box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; padding: 24px; background: #0f172a; border: 1px solid #64748b">
+<p style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Slik blir det</p>
+<p style="margin: 0; font-size: 22px; line-height: 30px; color: #cbd5e1">Ridge starter på engelsk. Velger du et annet språk, husker Ridge det, også etter at bilen har vært av.</p>
+<p style="margin: 0; font-size: 22px; line-height: 30px; color: #cbd5e1">Alt du ser uten minnepinne følger valget: siden, innstillingene, «Om Ridge», tekstene i full høyde, og de to linjene bilen skriver på flisen.</p>
+<p style="margin: 0; font-size: 22px; line-height: 30px; color: #cbd5e1">Et flagg står aldri alene i listen: hvert språk har flagget og sitt eget navn. På knappen står flagget med språkets kode.</p>
+<p style="margin: 0; font-size: 22px; line-height: 30px; color: #cbd5e1">Listen toner inn og ut på 200 ms. Ingenting sklir eller vokser.</p>
+</div>
+
+<div style="box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; padding: 24px; background: #0f172a; border: 1px solid #64748b">
+<p style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Språkfilene</p>
+<p style="margin: 0; font-size: 22px; line-height: 30px; color: #cbd5e1">Én fil for hvert språk, ti i 1.0.0. Et nytt språk er en ny fil og et flagg. Byggingen leser filene og nekter et språk som mangler en tekst.</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<pre style="box-sizing: border-box; padding: 16px; font-family: Consolas, 'Cascadia Mono', monospace; font-size: 16px; line-height: 24px; color: #cbd5e1; background: #020617; border: 1px solid #334155; white-space: pre-wrap"><span style="color: #64748b"># app/lang/en.txt</span>
+name = English
+code = EN
+flag = gb
+
+state.off = Off
+title.connect = Connect your phone
+button.settings = Settings</pre>
+<pre style="box-sizing: border-box; padding: 16px; font-family: Consolas, 'Cascadia Mono', monospace; font-size: 16px; line-height: 24px; color: #cbd5e1; background: #020617; border: 1px solid #334155; white-space: pre-wrap"><span style="color: #64748b"># app/lang/nb.txt</span>
+name = Norsk
+code = NO
+flag = no
+
+state.off = Av
+title.connect = Koble til telefonen
+button.settings = Innstillinger</pre>
+</div>
+</div>
+
+<div style="box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; padding: 24px; background: #0f172a; border: 1px solid #64748b">
+<p style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8">Ti språk fra start</p>
+<p style="margin: 0; font-size: 22px; line-height: 30px; color: #cbd5e1">Engelsk, dansk, tysk, spansk, fransk, italiensk, nederlandsk, norsk, finsk og svensk. Alle ti kan velges i listen til venstre.</p>
+<p style="margin: 0; font-size: 22px; line-height: 30px; color: #cbd5e1">Listen har to kolonner med fem rader. Engelsk står først, resten står etter språkets eget navn. Listen ruller aldri. Ti språk er det den har plass til: fem rader mellom bilens tekstfelt og knappen, og to kolonner i bredden.</p>
+<p style="margin: 0; font-size: 22px; line-height: 30px; color: #cbd5e1">Engelsk og norsk leser du selv. De åtte andre er maskinoversatt og ikke lest av noen som kan språket. Det står i utgivelsesnotatet, og en rettelse er én linje i en språkfil.</p>
+<p style="margin: 0; font-size: 22px; line-height: 30px; color: #cbd5e1">En test tegner hver side på hvert språk og nekter en tekst som ikke får plass.</p>
+</div>
+
+<div style="box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; padding: 24px; background: #0f172a; border: 1px solid #64748b">
+<p style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #fbbf24">Det du bør vite</p>
+<p style="margin: 0; font-size: 22px; line-height: 30px; color: #cbd5e1">Ridge kan ikke lese hvilket språk bilen står på. Bilens system sier engelsk også når skjermen er på norsk. Derfor velger føreren selv, én gang.</p>
+<p style="margin: 0; font-size: 22px; line-height: 30px; color: #cbd5e1">Et flagg er et land, ikke et språk. Engelsk har det britiske flagget, som du valgte, og spansk det spanske.</p>
+<p style="margin: 0; font-size: 22px; line-height: 30px; color: #cbd5e1">Flagg bryter regelen om én signalfarge. Designsystemet får et unntak: et flagg er et bilde av noe i verden, tegnet flatt med firkantede hjørner og tynn ramme, aldri større enn 48 × 32.</p>
+<p style="margin: 0; font-size: 22px; line-height: 30px; color: #cbd5e1">Bildet med minnepinne i (utviklingsskjermen) blir stående på norsk i 1.0.0.</p>
+</div>
+
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2000,"height":1280}}'>
+class Component extends DCLogic {
+  still() {
+    return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  now() {
+    const s = this.state || {};
+    return { lang: s.lang || 'en', open: !!s.open, st: s.st || 'connect' };
+  }
+  renderVals() {
+    const s = this.now();
+    const ms = (n) => (this.still() ? '0ms' : n + 'ms');
+    const texts = {"en": {"code": "EN", "settings": "Settings", "langLabel": "Language", "connect": ["Not connected", "Connect your phone", "CarPlay opens at full height, and the map comes up behind the wheel.", ""], "cable": ["Waiting", "Unplug and replug the cable", "The phone connected before Ridge was ready. Plug it in again, and CarPlay opens at full height.", ""], "paused": ["Stopped", "Ridge is paused", "Something went wrong twice in a row. Ridge changes nothing until you start it again.", "Start again"], "ready": ["Connected", "CarPlay is ready", "Tap to open CarPlay at full height.", "Open CarPlay"]}, "da": {"code": "DA", "settings": "Indstillinger", "langLabel": "Sprog", "connect": ["Ikke tilsluttet", "Tilslut telefonen", "CarPlay åbner i fuld højde, og kortet vises bag rattet.", ""], "cable": ["Venter", "Tag kablet ud og sæt det i igen", "Telefonen blev tilsluttet, før Ridge var klar. Sæt den i igen, så åbner CarPlay i fuld højde.", ""], "paused": ["Stoppet", "Ridge er sat på pause", "Noget gik galt to gange i træk. Ridge ændrer ingenting, før du starter den igen.", "Start igen"], "ready": ["Tilsluttet", "CarPlay er klar", "Tryk for at åbne CarPlay i fuld højde.", "Åbn CarPlay"]}, "de": {"code": "DE", "settings": "Einstellungen", "langLabel": "Sprache", "connect": ["Nicht verbunden", "Telefon anschließen", "CarPlay öffnet sich in voller Höhe, und die Karte erscheint hinter dem Lenkrad.", ""], "cable": ["Wartet", "Kabel abziehen und wieder einstecken", "Das Telefon wurde verbunden, bevor Ridge bereit war. Stecken Sie es erneut ein, dann öffnet sich CarPlay in voller Höhe.", ""], "paused": ["Angehalten", "Ridge ist pausiert", "Zweimal hintereinander ist etwas schiefgegangen. Ridge ändert nichts, bis Sie es wieder starten.", "Erneut starten"], "ready": ["Verbunden", "CarPlay ist bereit", "Tippen, um CarPlay in voller Höhe zu öffnen.", "CarPlay öffnen"]}, "es": {"code": "ES", "settings": "Ajustes", "langLabel": "Idioma", "connect": ["No conectado", "Conecta tu teléfono", "CarPlay se abre a toda altura, y el mapa aparece tras el volante.", ""], "cable": ["En espera", "Desconecta y vuelve a conectar el cable", "El teléfono se conectó antes de que Ridge estuviera listo. Vuelve a conectarlo, y CarPlay se abre a toda altura.", ""], "paused": ["Detenido", "Ridge está en pausa", "Algo falló dos veces seguidas. Ridge no cambia nada hasta que lo inicies de nuevo.", "Iniciar de nuevo"], "ready": ["Conectado", "CarPlay está listo", "Toca para abrir CarPlay a toda altura.", "Abrir CarPlay"]}, "fr": {"code": "FR", "settings": "Réglages", "langLabel": "Langue", "connect": ["Non connecté", "Connectez votre téléphone", "CarPlay s'ouvre en pleine hauteur, et la carte s'affiche derrière le volant.", ""], "cable": ["En attente", "Débranchez puis rebranchez le câble", "Le téléphone s'est connecté avant que Ridge soit prêt. Rebranchez-le, et CarPlay s'ouvre en pleine hauteur.", ""], "paused": ["Arrêté", "Ridge est en pause", "Un problème est survenu deux fois de suite. Ridge ne change rien tant que vous ne le relancez pas.", "Relancer"], "ready": ["Connecté", "CarPlay est prêt", "Touchez pour ouvrir CarPlay en pleine hauteur.", "Ouvrir CarPlay"]}, "it": {"code": "IT", "settings": "Impostazioni", "langLabel": "Lingua", "connect": ["Non connesso", "Collega il telefono", "CarPlay si apre a tutta altezza, e la mappa appare dietro il volante.", ""], "cable": ["In attesa", "Scollega e ricollega il cavo", "Il telefono si è connesso prima che Ridge fosse pronto. Ricollegalo, e CarPlay si apre a tutta altezza.", ""], "paused": ["Fermato", "Ridge è in pausa", "Qualcosa è andato storto due volte di seguito. Ridge non cambia nulla finché non lo riavvii.", "Riavvia"], "ready": ["Connesso", "CarPlay è pronto", "Tocca per aprire CarPlay a tutta altezza.", "Apri CarPlay"]}, "nl": {"code": "NL", "settings": "Instellingen", "langLabel": "Taal", "connect": ["Niet verbonden", "Sluit je telefoon aan", "CarPlay opent op volle hoogte, en de kaart verschijnt achter het stuur.", ""], "cable": ["Wachten", "Haal de kabel los en sluit hem weer aan", "De telefoon was verbonden voordat Ridge klaar was. Sluit hem opnieuw aan, dan opent CarPlay op volle hoogte.", ""], "paused": ["Gestopt", "Ridge is gepauzeerd", "Er ging twee keer achter elkaar iets mis. Ridge verandert niets tot je het opnieuw start.", "Opnieuw starten"], "ready": ["Verbonden", "CarPlay is klaar", "Tik om CarPlay op volle hoogte te openen.", "CarPlay openen"]}, "no": {"code": "NO", "settings": "Innstillinger", "langLabel": "Språk", "connect": ["Ikke tilkoblet", "Koble til telefonen", "CarPlay åpnes i full høyde, og kartet kommer bak rattet.", ""], "cable": ["Venter", "Ta kabelen ut og inn", "Telefonen ble koblet til før Ridge var klar. Sett den inn igjen, så åpnes CarPlay i full høyde.", ""], "paused": ["Stoppet", "Ridge er satt på pause", "Noe gikk galt to ganger på rad. Ridge endrer ingenting før du starter den igjen.", "Start igjen"], "ready": ["Tilkoblet", "CarPlay er klar", "Trykk for å åpne CarPlay i full høyde.", "Åpne CarPlay"]}, "fi": {"code": "FI", "settings": "Asetukset", "langLabel": "Kieli", "connect": ["Ei yhdistetty", "Yhdistä puhelin", "CarPlay avautuu koko korkeudelle, ja kartta tulee ratin taakse.", ""], "cable": ["Odottaa", "Irrota kaapeli ja kytke se uudelleen", "Puhelin yhdistettiin ennen kuin Ridge oli valmis. Kytke se uudelleen, niin CarPlay avautuu koko korkeudelle.", ""], "paused": ["Pysäytetty", "Ridge on keskeytetty", "Jokin meni vikaan kaksi kertaa peräkkäin. Ridge ei muuta mitään ennen kuin käynnistät sen uudelleen.", "Käynnistä"], "ready": ["Yhdistetty", "CarPlay on valmis", "Avaa CarPlay koko korkeudelle napauttamalla.", "Avaa CarPlay"]}, "sv": {"code": "SV", "settings": "Inställningar", "langLabel": "Språk", "connect": ["Inte ansluten", "Anslut telefonen", "CarPlay öppnas i full höjd, och kartan visas bakom ratten.", ""], "cable": ["Väntar", "Dra ur kabeln och sätt i den igen", "Telefonen anslöts innan Ridge var redo. Sätt i den igen, så öppnas CarPlay i full höjd.", ""], "paused": ["Stoppad", "Ridge är pausad", "Något gick fel två gånger i rad. Ridge ändrar ingenting förrän du startar den igen.", "Starta igen"], "ready": ["Ansluten", "CarPlay är redo", "Tryck för att öppna CarPlay i full höjd.", "Öppna CarPlay"]}};
+    const look = {
+      connect: { ink: '#cbd5e1', bg: 'transparent', edge: '#64748b' },
+      cable: { ink: '#fbbf24', bg: '#fbbf24', edge: '#fbbf24' },
+      paused: { ink: '#f87171', bg: '#f87171', edge: '#f87171' },
+      ready: { ink: '#4ade80', bg: '#4ade80', edge: '#4ade80' }
+    };
+    const tx = texts[s.lang];
+    const row = tx[s.st];
+    const chosen = (on) => (on ? { bg: '#f8fafc', ink: '#020617', pressed: 'true' } : { bg: 'transparent', ink: '#f8fafc', pressed: 'false' });
+    const names = { connect: 'Venter på telefonen', cable: 'Telefonen kom først', paused: 'På pause', ready: 'Tilkoblet' };
+    const state = (id, index) => {
+      const c = chosen(s.st === id);
+      return { name: names[id], go: () => this.setState({ st: id }), pressed: c.pressed, bg: c.bg, ink: c.ink, rule: index === 0 ? 'transparent' : '#64748b' };
+    };
+    const lang = (id) => {
+      const c = chosen(s.lang === id);
+      return { pick: () => this.setState({ lang: id, open: false }), pressed: c.pressed, bg: c.bg, ink: c.ink, show: s.lang === id ? 'block' : 'none' };
+    };
+    return {
+      t: { screen: ms(200) },
+      states: [state('connect', 0), state('cable', 1), state('paused', 2), state('ready', 3)],
+      main: {
+        label: row[0], title: row[1], text: row[2], doing: row[3],
+        doShow: row[3] ? 'block' : 'none', doHidden: row[3] ? 'false' : 'true',
+        labelInk: look[s.st].ink, markBg: look[s.st].bg, markEdge: look[s.st].edge,
+        settings: tx.settings, code: tx.code, langLabel: tx.langLabel
+      },
+      list: {
+        o: s.open ? 1 : 0, pe: s.open ? 'auto' : 'none', hidden: s.open ? 'false' : 'true', expanded: s.open ? 'true' : 'false',
+        btnBg: s.open ? '#1e293b' : 'transparent'
+      },
+      toggleList: () => this.setState({ open: !s.open }),
+      closeList: () => this.setState({ open: false }),
+      en: lang('en'),
+      da: lang('da'),
+      de: lang('de'),
+      es: lang('es'),
+      fr: lang('fr'),
+      it: lang('it'),
+      nl: lang('nl'),
+      no: lang('no'),
+      fi: lang('fi'),
+      sv: lang('sv')
+    };
+  }
+}
+</script>
+</body>
+</html>

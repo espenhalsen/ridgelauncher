@@ -1,0 +1,81 @@
+# Ridge: the texts a driver sees, in Dutch. Translated by machine from en.txt and not yet read by anyone who speaks the language:
+# a better word is one line here.
+# (Only a line that begins with this sign is a note. Everything behind " = " is the text, to the end of the line.)
+name = Nederlands
+code = NL
+flag = nl
+
+state.not_connected = Niet verbonden
+state.waiting = Wachten
+state.off = Uit
+state.stopped = Gestopt
+state.connected = Verbonden
+
+title.connect = Sluit je telefoon aan
+title.cable = Haal de kabel los en sluit hem weer aan
+title.off = Ridge is uitgeschakeld
+title.paused = Ridge is gepauzeerd
+title.next_drive = Ridge wacht tot de volgende rit
+title.unknown_car = Ridge kent deze auto niet
+title.ready = CarPlay is klaar
+title.phone_connected = De telefoon is verbonden
+title.stick = De USB-stick zit erin
+
+text.cable_full = De telefoon was verbonden voordat Ridge klaar was. Sluit hem opnieuw aan, dan opent CarPlay op volle hoogte.
+text.cable_map = Sluit de telefoon opnieuw aan, dan verschijnt de kaart achter het stuur.
+text.off = Zet volledig scherm of kaart achter het stuur aan in de instellingen.
+text.paused = Er ging twee keer achter elkaar iets mis. Ridge verandert niets tot je het opnieuw start.
+text.next_drive = Iets in de auto was niet zoals Ridge het kent. Ridge doet deze rit niets meer.
+text.unknown_car = De software in deze auto is een andere dan waarvoor Ridge is gemaakt. Er is niets veranderd.
+text.ready = Tik om CarPlay op volle hoogte te openen.
+text.map_only_connected = De kaart staat achter het stuur. Volledig scherm staat uit.
+text.stick = Ridge start weer als de stick eruit is gehaald.
+text.connect_both_first = CarPlay opent op volle hoogte. De kaart achter het stuur komt vanaf de tweede keer dat je verbindt.
+text.connect_both = CarPlay opent op volle hoogte, en de kaart verschijnt achter het stuur.
+text.connect_full = CarPlay opent op volle hoogte. Kaart achter het stuur staat uit.
+text.connect_map_first = De kaart achter het stuur komt vanaf de tweede keer dat je verbindt. Volledig scherm staat uit.
+text.connect_map = De kaart verschijnt achter het stuur. Volledig scherm staat uit.
+
+button.settings = Instellingen
+button.start_again = Opnieuw starten
+button.open_carplay = CarPlay openen
+button.about = Over Ridge
+button.done = Klaar
+button.back = Terug
+button.close = Sluiten
+
+wait.title.no_picture = Telefoonbeeld kan niet worden getoond
+wait.title.borrowed = De auto gebruikt nu het scherm
+wait.title.picture = Wachten op het beeld van de telefoon
+wait.title.connecting = Verbinden met de telefoon
+wait.text.no_picture = Iets in de auto stopte de weergave de vorige keer. Sluit dit en gebruik CarPlay in het eigen venster van de auto.
+wait.text.borrowed = CarPlay komt terug als de auto klaar is.
+wait.text.connecting = CarPlay opent hier zo meteen.
+wait.text.connect = CarPlay opent hier zodra de telefoon is verbonden.
+
+settings.full.name = Volledig scherm
+settings.full.about = CarPlay op volle hoogte.
+settings.map.name = Kaart achter het stuur
+settings.map.about = De kaart van je telefoon in het bestuurdersdisplay.
+settings.off = Uit
+settings.on = Aan
+settings.applies = Geldt vanaf de volgende keer dat de telefoon verbindt.
+settings.ended_by_ridge = Uitgezet door Ridge. Zet aan om het opnieuw te proberen.
+
+about.name = Naam
+about.developer = Ontwikkelaar
+about.version = Versie
+about.licence = Licentie
+about.disclaimer = Ridge is niet gemaakt door de autofabrikant of de telefoonfabrikant en is niet aan hen verbonden.
+
+tile.full = CarPlay opent op volle hoogte
+tile.map = De kaart verschijnt achter het stuur
+tile.cable_full = De telefoon kwam voordat Ridge klaar was
+tile.cable_map = Dan verschijnt de kaart achter het stuur
+tile.off = Zet aan in de instellingen
+tile.paused = Open Ridge om opnieuw te starten
+tile.next_drive = Ridge doet deze rit niets meer
+tile.unknown_car = Er is niets veranderd
+tile.ready = Open Ridge voor CarPlay op volle hoogte
+tile.map_only_connected = De kaart staat achter het stuur
+tile.stick = Haal hem eruit om Ridge te gebruiken

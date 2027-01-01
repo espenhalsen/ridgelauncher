@@ -1,0 +1,81 @@
+# Ridge: the texts a driver sees, in Finnish. Translated by machine from en.txt and not yet read by anyone who speaks the language:
+# a better word is one line here.
+# (Only a line that begins with this sign is a note. Everything behind " = " is the text, to the end of the line.)
+name = Suomi
+code = FI
+flag = fi
+
+state.not_connected = Ei yhdistetty
+state.waiting = Odottaa
+state.off = Pois
+state.stopped = Pysäytetty
+state.connected = Yhdistetty
+
+title.connect = Yhdistä puhelin
+title.cable = Irrota kaapeli ja kytke se uudelleen
+title.off = Ridge on pois päältä
+title.paused = Ridge on keskeytetty
+title.next_drive = Ridge odottaa seuraavaan ajoon
+title.unknown_car = Ridge ei tunne tätä autoa
+title.ready = CarPlay on valmis
+title.phone_connected = Puhelin on yhdistetty
+title.stick = USB-muisti on kytketty
+
+text.cable_full = Puhelin yhdistettiin ennen kuin Ridge oli valmis. Kytke se uudelleen, niin CarPlay avautuu koko korkeudelle.
+text.cable_map = Kytke puhelin uudelleen, niin kartta tulee ratin taakse.
+text.off = Ota koko näyttö tai kartta ratin takana käyttöön asetuksista.
+text.paused = Jokin meni vikaan kaksi kertaa peräkkäin. Ridge ei muuta mitään ennen kuin käynnistät sen uudelleen.
+text.next_drive = Jokin autossa ei ollut niin kuin Ridge sen tuntee. Ridge ei tee enempää tämän ajon aikana.
+text.unknown_car = Auton ohjelmisto on eri kuin se, jolle Ridge on tehty. Mitään ei ole muutettu.
+text.ready = Avaa CarPlay koko korkeudelle napauttamalla.
+text.map_only_connected = Kartta on ratin takana. Koko näytön tila on pois päältä.
+text.stick = Ridge käynnistyy uudelleen, kun USB-muisti on irrotettu.
+text.connect_both_first = CarPlay avautuu koko korkeudelle. Kartta ratin takana tulee toisesta yhdistämiskerrasta alkaen.
+text.connect_both = CarPlay avautuu koko korkeudelle, ja kartta tulee ratin taakse.
+text.connect_full = CarPlay avautuu koko korkeudelle. Kartta ratin takana on pois päältä.
+text.connect_map_first = Kartta ratin takana tulee toisesta yhdistämiskerrasta alkaen. Koko näytön tila on pois päältä.
+text.connect_map = Kartta tulee ratin taakse. Koko näytön tila on pois päältä.
+
+button.settings = Asetukset
+button.start_again = Käynnistä
+button.open_carplay = Avaa CarPlay
+button.about = Tietoja Ridgestä
+button.done = Valmis
+button.back = Takaisin
+button.close = Sulje
+
+wait.title.no_picture = Puhelimen kuvaa ei voi näyttää
+wait.title.borrowed = Auto on lainannut näytön
+wait.title.picture = Odotetaan kuvaa puhelimesta
+wait.title.connecting = Yhdistetään puhelimeen
+wait.text.no_picture = Jokin autossa esti kuvan näyttämisen viimeksi. Sulje tämä ja käytä CarPlayta auton omassa ikkunassa.
+wait.text.borrowed = CarPlay palaa, kun auto on valmis.
+wait.text.connecting = CarPlay avautuu tähän hetken kuluttua.
+wait.text.connect = CarPlay avautuu tähän, kun puhelin on yhdistetty.
+
+settings.full.name = Koko näyttö
+settings.full.about = CarPlay koko korkeudella.
+settings.map.name = Kartta ratin takana
+settings.map.about = Puhelimen kartta kuljettajan näytössä.
+settings.off = Ei
+settings.on = Kyllä
+settings.applies = Tulee voimaan, kun puhelin yhdistetään seuraavan kerran.
+settings.ended_by_ridge = Ridge kytki tämän pois. Kytke päälle uudelleen.
+
+about.name = Nimi
+about.developer = Kehittäjä
+about.version = Versio
+about.licence = Lisenssi
+about.disclaimer = Ridge ei ole autonvalmistajan tai puhelinvalmistajan tekemä, eikä sillä ole yhteyttä niihin.
+
+tile.full = CarPlay avautuu koko korkeudelle
+tile.map = Kartta tulee ratin taakse
+tile.cable_full = Puhelin tuli ennen kuin Ridge oli valmis
+tile.cable_map = Sitten kartta tulee ratin taakse
+tile.off = Ota käyttöön asetuksista
+tile.paused = Avaa Ridge käynnistääksesi uudelleen
+tile.next_drive = Ridge ei tee enempää tämän ajon aikana
+tile.unknown_car = Mitään ei ole muutettu
+tile.ready = Avaa Ridge: CarPlay koko korkeudelle
+tile.map_only_connected = Kartta on ratin takana
+tile.stick = Irrota se käyttääksesi Ridgeä

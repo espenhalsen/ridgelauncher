@@ -14,8 +14,8 @@ typedef void *HANDLE;
 #define PATH_CAP 260
 
 typedef struct { u32 low, high; } FILETIME;
-#define RIDGE_VERSION "0.10.0"
-#define RIDGE_VERSION_W L"0.10.0"
+#define RIDGE_VERSION "1.0.0"
+#define RIDGE_VERSION_W L"1.0.0"
 
 typedef struct { u16 year, month, weekday, day, hour, minute, second, ms; } SYSTEMTIME;
 typedef struct { HANDLE process, thread; u32 process_id, thread_id; } PROCESS_INFO; /* what starting a program gives back */

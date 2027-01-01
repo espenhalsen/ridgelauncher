@@ -49,7 +49,7 @@ Item {
                     failed: 0, kb: 0, seconds: 0, wait: 0, held: 0, age: 0, stick: 0, current: "",
                     keep: 0, kbuild: 0, ksession: 0, kword: 0, kowner: 0, kphase: 0, ksize: 0, ktw: 0, kth: 0, kdown: 0, kcalls: 0,
                     kfailed: 0, kpics: 0, kkeys: 0, klost: 0, kw: 0, kh: 0, khidden: 0, kring: 0, fdec: 0, fdrawn: 0, fout: 0, fshow: 0,
-                    home: 0, says: 0, sfull: 1, smap: 1, sended: 0, sdown: 0, sturn: 0, hwork: 0 };
+                    home: 0, says: 0, sfull: 1, smap: 1, sended: 0, sdown: 0, sturn: 0, hwork: 0, slang: "en" };
         var got, key;
         try {
             got = JSON.parse(text);
@@ -232,7 +232,7 @@ Item {
     Home {
         anchors.fill: parent
         visible: root.d.home === 1
-        d: root.d
+        line: root.d
         th: root.th
         beat: root.beat
     }

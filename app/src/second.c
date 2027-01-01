@@ -44,7 +44,13 @@
  *     against the step, and so does a phone program that ends, or a start of this program that ends out of order, in that
  *     time (the telling is on record while it is not known to have gone well). Two in a row, and the second screen is
  *     declared no more. A piece that switched itself off is on record too: no phone is told of a second screen by that piece
- *     again, in this start or a later one.
+ *     again, in this start or a later one. ONE PHONE THAT DOES NOT STAY IS NOT COUNTED (from version 1.0): the one the driver
+ *     was asked to take out. A phone that is in the cable when the car starts can be told the car's own size before the
+ *     keeper of the full height is ready, and of the second screen all the same; the page then asks the driver to take it
+ *     out and put it in again, and it is gone within seconds of the telling. Counted, as it was once in test T-0023, two
+ *     drives in a row that begin so would end the second screen by this program's own hand. Not counted is only a phone
+ *     whose link ends (or whose picture goes a moment before it), within a while of an asking that was said during that
+ *     same link; a phone program that ends, and a picture that is not up with the cable still in, count as they did.
  *
  *  6. NOTHING OF THE CAR'S INSTRUCTIONS IS CHANGED, no lock of the car's is taken, and nothing of the car's is waited for.
  *
@@ -177,7 +183,7 @@ static const struct {
     {640, 480, 30, 110, 83, 10, 1, 1, 88, 42, 464, 370, 0, "maps:/car/instrumentcluster?showCompass=no&showETA=yes&showSpeedLimit=user"},
 };
 
-struct second_times second_times = {10, 20, 3000, 20000, 5000, 1000, 2000, 5000, 2000, 1000, 600};
+struct second_times second_times = {10, 20, 3000, 20000, 5000, 1000, 2000, 5000, 2000, 1000, 600, 15000};
 
 /* ---- the hand on the phone program (this file's own: the keeper's is the keeper's thread's) ---- */
 
@@ -1068,8 +1074,35 @@ static void plane_follows(u32 now, int looked)
 
 /* ---- rule 5: a phone that was told of the second screen has to stay ---- */
 
-static void told_failed(const char *what, u32 number)
+/* When the driver was last asked to take the phone out and put it in again; nought: never. Written by the line that leads
+ * the keepers, on its own thread, and read here on the keeper's: one word. */
+static volatile u32 asked_out_at;
+
+void second_asked_out(void)
 {
+    u32 now = os_ticks();
+    asked_out_at = now ? now : 1;
+}
+
+/* `taken_out`: this is how a phone that was taken out looks (its link ended, or its picture went a moment before that).
+ * Only such an ending can be the driver doing as the page asked. A phone program that ends, or a picture that is not up
+ * with the cable still in, counts whoever was asked what: those are the things this rule is for (the eighth reader of
+ * 2026-12-31, defect 1.1: the first form of the excuse was asked for every way a telling can fail). And the asking has to
+ * have been said during the link that ended: one that was said for the phone link before it says nothing about this one
+ * (the same reader, doubt 2.1: fifteen seconds reached into the next link, with the phone told the large size by then). */
+static void told_failed(const char *what, u32 number, int taken_out)
+{
+    u32 asked = asked_out_at;
+    if (taken_out && asked && os_ticks() - asked < second_times.asked_out && (i32)(asked - link.seen_at) >= 0) {
+        /* Taken out as the page asked. The telling is over, nothing is counted, and what the record held before stands. */
+        link.verdict = -1;
+        record.telling = 0;
+        record_save();
+        log_line("second: this phone was told of the second screen and did not stay: %s (%u). NOT counted against the step: the driver was asked to "
+                 "take this phone out and put it in again (the car had told it the car's own size before the keeper of the full height was "
+                 "ready); %u in a row stand as they were", what, number, record.fails);
+        return;
+    }
     link.verdict = -1;
     record.fails++;
     record.telling = 0;
@@ -1081,7 +1114,7 @@ static void told_failed(const char *what, u32 number)
 /* The phone program, or the look at it, is lost while a phone that was told has not yet stayed. */
 static void told_is_lost(const char *why)
 {
-    if (link.server && link.declared_at && !link.verdict) told_failed(why, 0);
+    if (link.server && link.declared_at && !link.verdict) told_failed(why, 0, 0);
 }
 
 static void way_judged(const Seen *s);
@@ -1099,7 +1132,7 @@ static void link_ends(const Seen *s, u32 now)
              SINCE(count_short), SINCE(count_bytes), SINCE(count_unsent), SINCE(count_sent_refused), SINCE(count_alone));
     /* Rule 5: a phone that was told of the second screen and is gone before it has stayed counts against the step. One that
      * stayed and never asked for the stream changes the way of declaring (follow has seen to it by now, or does here). */
-    if (link.declared_at && !link.verdict) told_failed("its phone link ended so many seconds after it was told", (now - link.declared_at) / 1000);
+    if (link.declared_at && !link.verdict) told_failed("its phone link ended so many seconds after it was told", (now - link.declared_at) / 1000, 1);
     else if (link.verdict > 0) way_judged(s);
     /* A reader whose phone has gone is told to end: it would wait for a connection that never comes. And an asking for a whole
      * picture that was not served was for this phone's stream. */
@@ -1406,10 +1439,10 @@ static void follow(const Seen *s, u32 now)
         if (s->session_word == PIECE_UP) link.up_seen = 1, link.down_at = 0;
         else if (link.up_seen && !link.down_at) link.down_at = now ? now : 1;
         if (link.down_at && now - link.down_at >= second_times.hold / 3) {
-            told_failed("its picture came up and went again, so many seconds after the telling", (link.down_at - link.declared_at) / 1000);
+            told_failed("its picture came up and went again, so many seconds after the telling", (link.down_at - link.declared_at) / 1000, 1);
         } else if (now - link.declared_at >= second_times.came_up) {
             if (s->session_word != PIECE_UP) {
-                told_failed("its picture is not up when it should have stayed; the phone program's own word about the session is", s->session_word);
+                told_failed("its picture is not up when it should have stayed; the phone program's own word about the session is", s->session_word, 0);
             } else {
                 link.verdict = 1;
                 record.telling = 0;

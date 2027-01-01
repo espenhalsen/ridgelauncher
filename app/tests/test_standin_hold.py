@@ -137,7 +137,7 @@ class TheSessionPart(Held):
         got = self.brought(stick)
         self.assertEqual(got["ended.txt"], b"done\r\n")
         self.assertIn(b"job: hold started", got["ridge.log"])
-        self.assertIn(b"Ridgelauncher 0.", got["ridge.log"])                       # the log in the hold tells the whole story
+        self.assertIn(b"Ridgelauncher 1.", got["ridge.log"])                       # the log in the hold tells the whole story
         self.assertEqual(got["memory/DipoSourceFilter.dll-0a000011-at-40400000-for-20000.bin"], self.image(HMI, 0x40400000, 0x20000))
         self.assertEqual(got["memory/DecoderFilterH264.dll-0a000010-at-40600000-for-14000.bin"], self.image(DIPO, 0x40600000, 0x14000))
         self.assertEqual(got["memory/DTDVideoRenderer.dll-0a000011-at-40500000-for-8000.bin"], self.image(HMI, 0x40500000, 0x8000))

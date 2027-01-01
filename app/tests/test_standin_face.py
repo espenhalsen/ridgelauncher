@@ -643,6 +643,10 @@ class WhatQtSays(Faced):
         _, log, _ = self.unit.start()
         self.assertEqual(log.count("qt 1: [Qt]a warning of Qt's own"), 120)
         self.assertEqual(log.count("face: no more of Qt's messages are written down"), 1)
+        # From version 1.0 each warning that is written down has a line after it that says where the program stood when Qt
+        # said it (in test T-0023 the car's Qt complained of the page's line once in six starts, and no log said more).
+        self.assertEqual(log.count("face: when Qt said that: handing the picture a line: 0; inside a word of the car's: 0; acting on a word of the "
+                                   "page's: 0;"), log.count("qt 1: [Qt]a warning of Qt's own") + log.count("qt 3: "))
         self.assertIn("qt 3: [Qt]the end of the program", log)      # the worst kind is always written
 
     def test_only_words_after_the_programs_own_mark_are_taken_as_the_pictures(self):

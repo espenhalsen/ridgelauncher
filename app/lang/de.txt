@@ -1,0 +1,81 @@
+# Ridge: the texts a driver sees, in German. Translated by machine from en.txt and not yet read by anyone who speaks the language:
+# a better word is one line here.
+# (Only a line that begins with this sign is a note. Everything behind " = " is the text, to the end of the line.)
+name = Deutsch
+code = DE
+flag = de
+
+state.not_connected = Nicht verbunden
+state.waiting = Wartet
+state.off = Aus
+state.stopped = Angehalten
+state.connected = Verbunden
+
+title.connect = Telefon anschließen
+title.cable = Kabel abziehen und wieder einstecken
+title.off = Ridge ist ausgeschaltet
+title.paused = Ridge ist pausiert
+title.next_drive = Ridge wartet bis zur nächsten Fahrt
+title.unknown_car = Ridge kennt dieses Auto nicht
+title.ready = CarPlay ist bereit
+title.phone_connected = Das Telefon ist verbunden
+title.stick = Der USB-Stick steckt
+
+text.cable_full = Das Telefon wurde verbunden, bevor Ridge bereit war. Stecken Sie es erneut ein, dann öffnet sich CarPlay in voller Höhe.
+text.cable_map = Stecken Sie das Telefon erneut ein, dann erscheint die Karte hinter dem Lenkrad.
+text.off = Schalten Sie in den Einstellungen Vollbild oder Karte im Fahrerdisplay ein.
+text.paused = Zweimal hintereinander ist etwas schiefgegangen. Ridge ändert nichts, bis Sie es wieder starten.
+text.next_drive = Etwas im Auto war nicht so, wie Ridge es kennt. Ridge tut auf dieser Fahrt nichts mehr.
+text.unknown_car = Die Software in diesem Auto ist eine andere als die, für die Ridge gemacht ist. Nichts wurde geändert.
+text.ready = Tippen, um CarPlay in voller Höhe zu öffnen.
+text.map_only_connected = Die Karte ist hinter dem Lenkrad. Vollbild ist ausgeschaltet.
+text.stick = Ridge startet wieder, wenn der Stick entfernt wurde.
+text.connect_both_first = CarPlay öffnet sich in voller Höhe. Die Karte hinter dem Lenkrad kommt ab dem zweiten Verbinden.
+text.connect_both = CarPlay öffnet sich in voller Höhe, und die Karte erscheint hinter dem Lenkrad.
+text.connect_full = CarPlay öffnet sich in voller Höhe. Die Karte im Fahrerdisplay ist ausgeschaltet.
+text.connect_map_first = Die Karte hinter dem Lenkrad kommt ab dem zweiten Verbinden. Vollbild ist ausgeschaltet.
+text.connect_map = Die Karte erscheint hinter dem Lenkrad. Vollbild ist ausgeschaltet.
+
+button.settings = Einstellungen
+button.start_again = Erneut starten
+button.open_carplay = CarPlay öffnen
+button.about = Über Ridge
+button.done = Fertig
+button.back = Zurück
+button.close = Schließen
+
+wait.title.no_picture = Telefonbild kann nicht angezeigt werden
+wait.title.borrowed = Das Auto nutzt gerade den Bildschirm
+wait.title.picture = Warten auf das Bild vom Telefon
+wait.title.connecting = Verbindung zum Telefon wird hergestellt
+wait.text.no_picture = Etwas im Auto hat die Anzeige beim letzten Mal gestoppt. Schließen Sie die Ansicht und nutzen Sie CarPlay im eigenen Fenster des Autos.
+wait.text.borrowed = CarPlay kommt zurück, wenn das Auto fertig ist.
+wait.text.connecting = CarPlay öffnet sich hier gleich.
+wait.text.connect = CarPlay öffnet sich hier, sobald das Telefon verbunden ist.
+
+settings.full.name = Vollbild
+settings.full.about = CarPlay in voller Höhe.
+settings.map.name = Karte im Fahrerdisplay
+settings.map.about = Die Karte Ihres Telefons hinter dem Lenkrad.
+settings.off = Aus
+settings.on = Ein
+settings.applies = Gilt ab dem nächsten Verbinden des Telefons.
+settings.ended_by_ridge = Von Ridge ausgeschaltet. Erneut einschalten.
+
+about.name = Name
+about.developer = Entwickler
+about.version = Version
+about.licence = Lizenz
+about.disclaimer = Ridge stammt weder vom Autohersteller noch vom Telefonhersteller und steht in keiner Verbindung zu ihnen.
+
+tile.full = CarPlay öffnet sich in voller Höhe
+tile.map = Die Karte erscheint hinter dem Lenkrad
+tile.cable_full = Das Telefon kam, bevor Ridge bereit war
+tile.cable_map = Dann erscheint die Karte hinter dem Lenkrad
+tile.off = In den Einstellungen einschalten
+tile.paused = Ridge öffnen, um erneut zu starten
+tile.next_drive = Ridge tut auf dieser Fahrt nichts mehr
+tile.unknown_car = Nichts wurde geändert
+tile.ready = Ridge öffnen für CarPlay in voller Höhe
+tile.map_only_connected = Die Karte ist hinter dem Lenkrad
+tile.stick = Entfernen, um Ridge zu nutzen
