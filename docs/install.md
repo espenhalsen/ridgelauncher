@@ -21,6 +21,8 @@ You do not need to find out what your own car has. Ridge does that for you. Befo
 
 Finding out is not free: the install removes the car's Gracenote music database whether Ridge then knows your car or not. The next section says what that means.
 
+One owner tried on the first day: an XC90 from model year 2016 took the package, and Ridge is not compatible there, in the owner's words. Volvo's support pages list 90-series cars built from week 17 of 2018 as the generation of head unit that ours has, so a car from 2016 most likely has an earlier one. If your car is that old, expect the same until someone reports otherwise.
+
 After the install, Ridge's page tells you which it was:
 
 | What you see | What it means | What we would like from you |
@@ -33,7 +35,7 @@ After the install, Ridge's page tells you which it was:
 
 Open an issue in this repository and tell us what you saw. A report from a car that works is as useful as one from a car Ridge does not know: each one tells us where Ridge stands.
 
-Three things are not known yet, because no second car has reported:
+Three owners have reported since the release. In an S60 T6 from model year 2020 and a V60 T6 Recharge from model year 2022 (system version 5.1.17, as its owner gives it) Ridge works, with the phone's map behind the wheel; the owner of the V60 tells of CarPlay at full height as well. The third is the XC90 from 2016 named above. All three cars took the package. These are the owners' own reports, and we have not seen the logs of those cars. So of the three things below, the first is answered for those three cars and the third went well in two of them:
 
 - Whether another car accepts the package at all. The car takes Ridge in as an update of its Gracenote music database, under the part number of Volvo's own Gracenote update for our car. If Volvo's update for your market has another part number, [Building Ridge yourself](building.md) shows how to label a package to match it.
 - How the check behaves in a real car with another build. It is tested on a PC against a made-up head unit.
@@ -79,6 +81,14 @@ Keep the file's name and both places as they are. The name is formed the way Vol
 
 Eject the stick properly before you pull it out, so that the whole file is on it.
 
+**If you prepare the stick on a Mac**, the car may answer that a newer version is already installed, and install nothing. Two owners met this on the first day after the release. A Mac puts hidden files on the stick beside the package, with names that begin with `._`, and by their account the car tries to read one of those. We have not tried a Mac ourselves. One of the two formatted the stick anew, copied the files from a Windows PC, and the install went through. A user who knows the same thing from another app cleans the stick on the Mac instead, before ejecting it:
+
+```
+dot_clean -m /Volumes/YOUR_STICK
+```
+
+with the stick's own name in place of `YOUR_STICK`. We have not seen that way confirmed yet.
+
 ## Coming from version 0.10.0
 
 Take 0.10.0 out of the car before you put 1.0.0 in. Two versions in the car at once would both try to steer the car's phone program.
@@ -111,7 +121,7 @@ If the tile does not appear, move a tile in the app view. At our very first inst
 
 If the car says the data is already installed, it has these letters on record from an earlier install of the same package, and nothing was written.
 
-If the car says that it could not read the file and that a newer version is already installed, Ridge is not installed. Our car said exactly that once, to a package of ours with a fault in it, and no tile came. With the release file there are two likely reasons. One costs nothing to rule out: the file is not whole on the stick, so check its sum on the stick itself. The other: as far as we know from others who install apps through this door, the car answers so when it has letters on record that come after this package's, from another such app. [Building Ridge yourself](building.md) shows how to make the package with letters of your own.
+If the car says that it could not read the file and that a newer version is already installed, Ridge is not installed. Our car said exactly that once, to a package of ours with a fault in it, and no tile came. With the release file there are three likely reasons. The first is a stick prepared on a Mac: see "Prepare the stick" above. The second costs nothing to rule out: the file is not whole on the stick, so check its sum on the stick itself. The third: as far as we know from others who install apps through this door, the car answers so when it has letters on record that come after this package's, from another such app. [Building Ridge yourself](building.md) shows how to make the package with letters of your own.
 
 ## First start: choose your language
 

@@ -65,7 +65,17 @@ Version 1.0.0 is developed and tested on this car:
 
 Ridge looks at the software in the head unit, not at the model name on the car. Before it changes anything in the car's phone program, it checks that the program is the exact build it knows. A Volvo with the same head unit and the same software should pass that check, whatever the model. On any other build Ridge changes nothing there, and its page says so. We do not know whether the number in the Volvo Cars app tells the head unit's software apart. Ridge's own check is what tells.
 
-**We want Ridge on more head units, and that starts with someone trying it.** If you drive another model, another model year or a car with the smaller driver display, [install it](docs/install.md), see what Ridge's page says, and tell us in an issue. Trying has a price: the install removes the car's Gracenote music database on any car that takes the package. A report that says "it works" is as useful to us as one that says "Ridge does not know this car". [Your car](docs/install.md#your-car) tells you what to expect and what to send.
+**Reported by others.** In the first day after the release, three owners told us how it went in their cars:
+
+| Car | What its owner reported |
+|---|---|
+| Volvo S60 T6, model year 2020 | Works, in the owner's words, with the phone's map behind the wheel from the second connection |
+| Volvo V60 T6 Recharge, model year 2022, system version 5.1.17 as its owner gives it, iPhone 17 Pro with iOS 27 | Works: CarPlay at full height and the phone's map behind the wheel from the second connection, with the reversing camera and a change of drive mode tried |
+| Volvo XC90 T6, model year 2016 | Not compatible, in the owner's words. The car took the package, and by what we know of the install that costs it the Gracenote database |
+
+These are the owners' own reports. We have not seen the logs of those cars.
+
+**We want Ridge on more head units, and that starts with someone trying it.** If you drive another model, another model year or a car with the smaller driver display, [install it](docs/install.md), see what Ridge's page says, and tell us in an issue. Trying has a price: the install removes the car's Gracenote music database on any car that takes the package, and the XC90 above took it. A report that says "it works" is as useful to us as one that says "Ridge does not know this car". [Your car](docs/install.md#your-car) tells you what to expect and what to send.
 
 ## Where it stands
 
